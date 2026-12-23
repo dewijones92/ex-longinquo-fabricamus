@@ -7,7 +7,10 @@
     "CLAUDE_CODE_USE_MANTLE": "",
     "CLAUDE_CODE_USE_ANTHROPIC_AWS": "",
     "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD": "",
-    "CLAUDE_CODE_USE_GATEWAY": ""
+    "CLAUDE_CODE_USE_GATEWAY": "",
+    "ANTHROPIC_BASE_URL": "",
+    "ANTHROPIC_CUSTOM_HEADERS": "",
+    "ANTHROPIC_UNIX_SOCKET": ""
   },
   "hooks": {
     "UserPromptSubmit": [
