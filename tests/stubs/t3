@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+compgen -e >"$STUB_RECORD_DIR/t3-env"
+printf '%s\n' "$*" >"$STUB_RECORD_DIR/t3-args"
+printf '%s\n' "$$" >"$STUB_RECORD_DIR/t3-pid"
+
+if [ -f "$STUB_RECORD_DIR/t3-exit" ]; then
+  exit "$(cat "$STUB_RECORD_DIR/t3-exit")"
+fi
+exec sleep 300

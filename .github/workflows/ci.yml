@@ -1,0 +1,200 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/ex-longinquo
+
+jobs:
+  gate:
+    name: Gate (lint, startup tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: shellcheck
+        run: shellcheck container/*.sh tests/*.sh tests/stubs/t3
+      - name: hadolint
+        uses: docker://hadolint/hadolint:v2.17.0-debian
+        with:
+          entrypoint: /bin/hadolint
+          args: Dockerfile
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+      - name: Pin and phone alert tests
+        run: node --test tests/*.test.mjs
+      - name: Startup tests
+        run: tests/entrypoint.test.sh
+      - name: Find the pinned freezer
+        id: freezer
+        run: echo "sha=$(sed -n 's/^ARG CLAUDE_TOOLS_SHA=//p' Dockerfile)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: dewijones92/claude-tools
+          ref: ${{ steps.freezer.outputs.sha }}
+          path: freezer
+      - name: The freezer's own tests, at the pinned commit
+        working-directory: freezer
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo loginctl enable-linger "$USER"
+          XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export XDG_RUNTIME_DIR
+          systemd-run --user --scope --quiet node --test ./*.test.ts
+
+  image:
+    name: Image (${{ matrix.arch }})
+    needs: gate
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: ex-longinquo-fabricamus:candidate
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+          provenance: false
+      - name: Start the image and check it
+        run: tests/image.test.sh ex-longinquo-fabricamus:candidate
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: push
+        name: Push by digest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=0.1.${{ github.run_number }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          provenance: false
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p digests
+          touch "digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  manifest:
+    name: Publish multi-arch image
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: digests
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: publish
+        working-directory: digests
+        run: |
+          set -euo pipefail
+          sources=()
+          for digest in *; do
+            sources+=("${IMAGE}@sha256:${digest}")
+          done
+          docker buildx imagetools create \
+            -t "${IMAGE}:sha-${GITHUB_SHA::7}" \
+            -t "${IMAGE}:v0.1.${GITHUB_RUN_NUMBER}" \
+            -t "${IMAGE}:latest" \
+            "${sources[@]}"
+          manifest=$(docker buildx imagetools inspect "${IMAGE}:sha-${GITHUB_SHA::7}" --format '{{json .Manifest}}')
+          digest=$(jq -r .digest <<<"$manifest")
+          platforms=$(jq -r '[.manifests[].platform.architecture] | sort | join(",")' <<<"$manifest")
+          echo "published ${IMAGE}@${digest} platforms=${platforms}"
+          [ "$platforms" = "amd64,arm64" ] || { echo "expected amd64,arm64 but got ${platforms}"; exit 1; }
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to the Pi
+    needs: manifest
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: pi
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy over the forced-command SSH key
+        env:
+          SSH_KEY: ${{ secrets.PI_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PI_KNOWN_HOSTS }}
+          PI_HOST: ${{ secrets.PI_HOST }}
+          DIGEST: ${{ needs.manifest.outputs.digest }}
+          PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$SSH_KEY" > key
+          printf '%s\n' "$KNOWN_HOSTS" > known_hosts
+          echo "deploying ${DIGEST} for ${GITHUB_SHA::7} to the Pi"
+          printf '%s\n%s\n' "$GITHUB_ACTOR" "$PULL_TOKEN" | ssh \
+            -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+            "pi@${PI_HOST}" "deploy ${DIGEST} ${GITHUB_SHA}"

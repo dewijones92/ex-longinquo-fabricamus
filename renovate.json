@@ -1,0 +1,91 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>dewijones92/semel-scriptum-ubique-valet"
+  ],
+  "packageRules": [
+    {
+      "description": "Antigravity is pinned once per architecture, each with its own checksum. Both pins must move in one pull request, and the build fails if they differ.",
+      "matchDepNames": [
+        "google-antigravity/antigravity-cli"
+      ],
+      "groupName": "antigravity"
+    },
+    {
+      "description": "The usage freezer is our own repo, so a new commit there does not wait for the weekend or the 3-day age.",
+      "matchDepNames": [
+        "dewijones92/claude-tools"
+      ],
+      "schedule": [
+        "at any time"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "T3 Code is at 0.x, where a minor version may break things or change its database, and an old image cannot undo that. A person merges those.",
+      "matchDepNames": [
+        "pingdotgg/t3code"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "needs-review"
+      ]
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "T3 Code. The build checks the download against the release's own SHA256SUMS.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG T3CODE_VERSION=(?<currentValue>[0-9.]+)"
+      ],
+      "depNameTemplate": "pingdotgg/t3code",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Claude Code. npm checks the download against the registry's integrity hash.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG CLAUDE_CODE_VERSION=(?<currentValue>[0-9.]+)"
+      ],
+      "depNameTemplate": "@anthropic-ai/claude-code",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "Antigravity. Google publishes no checksum file, so github-release-attachments downloads the new asset and records its SHA-256 beside the version.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG AGY_(?:X64|ARM64)_VERSION=(?<currentValue>[0-9.]+)\\s+ARG AGY_(?:X64|ARM64)_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "google-antigravity/antigravity-cli",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "description": "The usage freezer, pinned to a commit on main.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG CLAUDE_TOOLS_SHA=(?<currentDigest>[a-f0-9]{40})"
+      ],
+      "depNameTemplate": "dewijones92/claude-tools",
+      "packageNameTemplate": "https://github.com/dewijones92/claude-tools",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    }
+  ]
+}

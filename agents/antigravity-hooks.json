@@ -1,0 +1,18 @@
+{
+  "tell-phone": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node /opt/ex-longinquo/bin/tell-phone.mjs",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node /opt/ex-longinquo/bin/tell-phone.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}

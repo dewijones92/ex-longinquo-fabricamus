@@ -1,0 +1,120 @@
+# ex-longinquo-fabricamus
+
+"We build from afar." One container for the Raspberry Pi that holds [T3 Code](https://github.com/pingdotgg/t3code),
+Claude Code and Antigravity. T3 Code is the web page. Whoever opens it can run commands, so it belongs behind an owner-only
+login (below, `https://t3.example.com`). The Pi is slow, so agents there edit and push, and GitHub Actions builds and
+tests. 🥧
+
+A usage freezer pauses every Claude session at 98% of any plan limit, to keep it off paid credits. T3 never runs without
+it. The freezer cannot stop a request that has already gone, so switch extra usage off on the account if you can. 🧊
+
+## How it starts
+
+`container/entrypoint.sh` runs under tini as `dewi` (1000:1000) and does this in order:
+
+1. Removes every variable that could make an agent use a paid key or another provider (`ANTHROPIC_*`, `AWS_*`,
+   `CLAUDE_CODE_USE_*`, `GEMINI_*`, `GOOGLE_*`, `OPENAI_*` and `CLAUDE_CODE_OAUTH_TOKEN`), and logs which were set, never
+   their values.
+2. Checks that the freezer is there. It is [claude-tools](https://github.com/dewijones92/claude-tools), built into the image
+   at the commit in `CLAUDE_TOOLS_SHA` and owned by root, so agents in the container cannot change it.
+3. Links `~/.claude/CLAUDE.md` and `~/.gemini/AGENTS.md` to the shared instructions in `agents/AGENTS.md`. A file already
+   there is moved to `<name>.before-ex-longinquo.<time>`.
+4. Links the phone alerts and the terminal's plugins into each of T3's Antigravity folders. T3 keeps those apart from
+   `~/.gemini`. A new Antigravity provider gets them at the next start.
+5. Forgets the last usage figure, runs the freezer once, then starts the freezer loop and T3 on port 3773.
+
+The loop runs the freezer every 60 seconds. While Claude is paused it also looks five times a second for new sessions and
+pauses them. With no Claude subscription signed in, every session is paused, because it could only be using a paid key. T3's own check on
+Claude is paused too, so T3 may say Claude is not responding until the pause ends.
+
+T3 does not start if the freezer is missing, or if its first run fails, logs neither `tick.done` nor
+`tick.skipped`, reads no usage figure, leaves a Claude running that it should have paused, or does not report
+`pauseThreshold=98`. The log line begins `REFUSING TO START T3`.
+
+The container exits, so that Docker restarts it, if T3 exits, if the freezer loop dies, or if there has been no good
+freezer run for a little over 3 minutes, whatever the reason. The healthcheck passes when T3 answers and the last good
+freezer run is under 3 minutes old.
+
+## Phone alerts 📱
+
+`container/tell-phone.mjs` is a hook in both agents. It leaves a one-line message in `~/.phone-outbox` when a turn that took
+over a minute finishes (✅) or fails (❌), and when Claude needs an answer (🙋). The freezer leaves one when it pauses Claude
+(🧊) and when Claude runs again (▶️). Swarm helpers stay quiet; only the thread that started them reports.
+
+Nothing here sends them. The host watches the folder, runs `container/drain-phone-outbox.mjs`, which prints the messages and
+removes them, and passes them on, so the container holds no login for a chat service.
+
+## What the Pi must provide
+
+The compose module and the deploy script live in the Pi's dot-files. They need:
+
+| What | Why |
+|---|---|
+| A volume at `/home/dewi`, owned by 1000:1000 | Logins, threads, projects and the freezer's cache survive a new container |
+| `restart: unless-stopped` | The container stops itself when the freezer breaks |
+| Its own cgroup namespace (the Docker default) | Without it the freezer pauses nothing, so T3 refuses to start |
+| IPv6 sockets left enabled | T3's source says Antigravity needs them |
+| A proxy in front that passes on only T3's own cookie (`t3_session…`) | Agents run as the same user as T3, so they could read any other cookie it is sent |
+| A forced-command SSH key that accepts `deploy sha256:<digest> <commit>` | The deploy job. Registry user and token arrive on stdin |
+
+The examples below assume the container is called `ex-longinquo-fabricamus`.
+
+## Signing in
+
+1. **T3.** Run `docker exec -it ex-longinquo-fabricamus t3 pair`. The link it prints holds a container address, so
+   replace the part before `/pair` with `https://t3.example.com`. It lasts 5 minutes.
+2. **Claude.** In T3, open Settings, Providers, Claude Code and sign in with the Claude subscription. Or run
+   `docker exec -it ex-longinquo-fabricamus claude auth login`. Do not type `/login` in a session: until you are signed in,
+   sessions are paused.
+3. **Antigravity.** In T3, open Settings, Providers, Antigravity, turn it on, sign in with Google and paste the code back.
+   T3 keeps its own Antigravity login. To use `agy` in a terminal as well, run
+   `docker exec -it ex-longinquo-fabricamus agy` and sign in there too.
+4. **GitHub.** Run `docker exec -it ex-longinquo-fabricamus gh auth login`, then
+   `docker exec ex-longinquo-fabricamus gh auth setup-git`, so that agents can push and open pull requests.
+
+Use one Claude account, in the default `~/.claude`. The freezer reads its usage from the login there, so it cannot see the
+limits of a second account, or of a token or API key typed into T3's settings. Never put a key in the compose file either:
+it is removed for T3, but `docker exec` would still see it.
+
+## Updating
+
+[Renovate](renovate.json) opens the pull requests at weekends, once a release is 3 days old. CI builds the image and
+starts it on amd64 and arm64. Patch, minor and base image digest updates then merge by themselves. Majors, and minor versions of T3 while it
+is at 0.x, wait for a person. A merge to `main` publishes the image and, when the repository variable `DEPLOY_ENABLED` is `true`, deploys it.
+
+- **By hand:** change the version in the `Dockerfile` and open a pull request. Antigravity has a version and a SHA-256
+  for each architecture, and all four must change together.
+- **The freezer:** push to `main` in claude-tools. Renovate moves the pin here without waiting for the weekend.
+- Nothing updates itself inside the container. The programs are owned by root and their updaters are switched off.
+- A deploy replaces the container, which interrupts any agent that is working.
+
+Secrets for the deploy job, in the environment `pi`, which only `main` can use: `PI_DEPLOY_SSH_KEY`, `PI_HOST`,
+`PI_KNOWN_HOSTS`.
+
+## Changing this repo 🐰
+
+Every change is a pull request, and merges only when every check is green. CodeRabbit reviews it, and the
+[shared rules](https://github.com/dewijones92/semel-scriptum-ubique-valet) decide what must be dealt with.
+
+## Getting back in when it breaks
+
+- **Why did it stop?** `docker logs --tail 100 ex-longinquo-fabricamus`. Look for `REFUSING TO START T3`. Keep these logs
+  private: T3 prints a pairing link at every start, and the freezer names the sessions it pauses.
+- **Is it healthy?** `docker exec ex-longinquo-fabricamus /opt/ex-longinquo/bin/healthcheck.sh`
+- **Is Claude paused, and why?** `docker exec ex-longinquo-fabricamus /opt/ex-longinquo/bin/freezer.sh --status`
+- **T3 asks to pair again:** run `t3 pair` as above.
+- **It keeps restarting and you need a shell:** start the image with
+  `docker run --rm -it --entrypoint bash` and the same volumes. The freezer is not running in that shell, so do not start
+  Claude there.
+- **A bad release:** deploy the previous digest again with the Pi's deploy script. Published images are tagged
+  `sha-<commit>` and `v0.1.<run>`.
+
+## Checks
+
+| Command | What it proves |
+|---|---|
+| `node --test tests/*.test.mjs` | Renovate can read every pin, and the phone alerts say the right thing |
+| `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
+| `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network) |
+
+CI also runs shellcheck, hadolint and actionlint.
