@@ -15,7 +15,9 @@ it. The freezer cannot stop a request that has already gone, so switch extra usa
 1. Removes every variable that could make an agent use a paid key or another provider (`ANTHROPIC_*`, `AWS_*`,
    `CLAUDE_CODE_USE_*`, `GEMINI_*`, `GOOGLE_*`, `OPENAI_*` and `CLAUDE_CODE_OAUTH_TOKEN`), and logs which were set, never
    their values. A project's own settings file cannot bring a paid key back: `agents/claude-managed-settings.json` allows
-   only the Claude subscription login.
+   only the Claude subscription login. The same file stops Claude from downloading the account's own skills and plugins, so a
+   team's material does not end up here. To block a connector as well, list it under `deniedMcpServers` in
+   `~/.claude/settings.json`, which stays on the volume.
 2. Checks that the freezer is there. It is [claude-tools](https://github.com/dewijones92/claude-tools), built into the image
    at the commit in `CLAUDE_TOOLS_SHA` and owned by root, so agents in the container cannot change it.
 3. Links `~/.claude/CLAUDE.md` and `~/.gemini/AGENTS.md` to the shared instructions in `agents/AGENTS.md`. A file already

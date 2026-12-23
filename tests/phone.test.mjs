@@ -154,6 +154,12 @@ test("a project cannot move Claude to a paid key or another provider", () => {
     assert.equal(settings.env[`ANTHROPIC_${account}`], "");
 });
 
+test("Claude does not download the skills and plugins of the account it is signed in to", () => {
+  const settings = JSON.parse(readFileSync(new URL("../agents/claude-managed-settings.json", import.meta.url), "utf8"));
+  assert.equal(settings.syncClaudeAiSkills, false);
+  assert.equal(settings.syncClaudeAiPlugins, false);
+});
+
 test("both hook files call the script that ships in the image", () => {
   for (const name of ["claude-managed-settings.json", "antigravity-hooks.json"]) {
     const text = readFileSync(new URL(`../agents/${name}`, import.meta.url), "utf8");
