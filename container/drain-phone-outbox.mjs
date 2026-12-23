@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 
@@ -18,13 +19,22 @@ function waiting() {
   }
 }
 
+function setAside(name, why) {
+  const aside = `${randomUUID()}.unreadable`;
+  try {
+    renameSync(join(OUTBOX, name), join(OUTBOX, aside));
+    console.error(`dewidebug drain-phone-outbox: cannot send ${JSON.stringify(name)}, kept as ${aside}: ${why}`);
+  } catch (error) {
+    console.error(`dewidebug drain-phone-outbox: cannot send ${JSON.stringify(name)} or move it: ${why}; ${error.message}`);
+  }
+}
+
 function read(name) {
   try {
     if (!USUAL_NAME.test(name)) throw new Error("it has an unusual name");
     return readFileSync(join(OUTBOX, name), "utf8").replace(/[\s\p{Cc}]+/gu, " ").trim();
   } catch (error) {
-    console.error(`dewidebug drain-phone-outbox: kept ${name} aside, it cannot be read: ${error.message}`);
-    renameSync(join(OUTBOX, name), join(OUTBOX, `${name}.unreadable`));
+    setAside(name, error.message);
     return null;
   }
 }
