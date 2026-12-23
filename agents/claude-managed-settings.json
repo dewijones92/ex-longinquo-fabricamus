@@ -10,7 +10,11 @@
     "CLAUDE_CODE_USE_GATEWAY": "",
     "ANTHROPIC_BASE_URL": "",
     "ANTHROPIC_CUSTOM_HEADERS": "",
-    "ANTHROPIC_UNIX_SOCKET": ""
+    "ANTHROPIC_UNIX_SOCKET": "",
+    "ANTHROPIC_PROFILE": "",
+    "ANTHROPIC_CONFIG_DIR": "",
+    "ANTHROPIC_FEDERATION_RULE_ID": "",
+    "ANTHROPIC_ORGANIZATION_ID": ""
   },
   "hooks": {
     "UserPromptSubmit": [
