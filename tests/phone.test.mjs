@@ -160,11 +160,11 @@ test("Claude does not download the skills and plugins of the account it is signe
   assert.equal(settings.syncClaudeAiPlugins, false);
 });
 
-test("both hook files call the script that ships in the image", () => {
+test("both hook files call the scripts that ship in the image", () => {
   for (const name of ["claude-managed-settings.json", "antigravity-hooks.json"]) {
     const text = readFileSync(new URL(`../agents/${name}`, import.meta.url), "utf8");
     const commands = [...text.matchAll(/"command": "(node [^"]+)"/g)].map((match) => match[1]);
     assert.ok(commands.length > 0);
-    assert.deepEqual([...new Set(commands)], ["node /opt/ex-longinquo/bin/tell-phone.mjs"]);
+    assert.deepEqual([...new Set(commands)].sort(), ["node /opt/ex-longinquo/bin/no-builds.mjs", "node /opt/ex-longinquo/bin/tell-phone.mjs"]);
   }
 });
