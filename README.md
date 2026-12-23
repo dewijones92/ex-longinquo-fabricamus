@@ -56,19 +56,26 @@ it. Updating only a lockfile is allowed. It stops habits, not an agent that hide
 
 ## Working on the Pi itself 🔐
 
-The container cannot touch the Pi around it, except through a key that is locked with a password only the owner knows.
+The container cannot touch the Pi around it, except through a door that opens with a code from the owner's authenticator app.
 
-- `on-pi '<command>'` runs a command on the Pi. While the Pi is locked it does nothing and tells the agent what to ask for.
-- `unlock-pi`, typed by the owner in T3's terminal, asks for the password and opens it for an hour, for every agent in the
-  container. `unlock-pi --lock` closes it sooner, and so does a restart of the container.
+- `on-pi '<command>'` runs a command on the Pi. While the door is shut it does nothing and tells the agent what to ask for.
+- `unlock-pi`, typed by the owner in T3's terminal, asks for the 6 digits and opens the door for an hour, for every agent in the
+  container. `unlock-pi --lock` shuts it sooner, and so does a restart of the Pi.
 
-The first `unlock-pi` makes the key. Until the Pi lets it in, each one prints the line that the Pi needs in `~/.ssh/authorized_keys`. Use
-that whole line, because it accepts the key only from the container's own network. The key is saved scrambled with the password in `~/.ssh/raspberry-pi`. Unlocked, it is only in the memory
-of `ssh-agent`. To take the access away for good, delete that line on the Pi. A forgotten password cannot be recovered: delete
-the line and the key, and run `unlock-pi` again.
+The door is `host/pi-door.py`, on the Pi. The container's key can start only that script, so the container never sees the secret behind
+the codes, and nothing in the container decides whether the door is open. A code works once. After five wrong ones in a row no code works
+for 15 minutes, then 30, and so on up to a day. The owner's phone hears about every opening. Each command is in the Pi's journal:
+`journalctl -t pi-door`.
 
-It limits when an agent can reach the Pi, not what it can do there, and it does not protect the password from an agent that has already been
-turned: [why that is accepted](docs/adr/0002-a-locked-key-to-the-pi.md).
+To set it up, on the Pi:
+
+1. Copy `host/pi-door.py` to `/usr/local/bin/pi-door`, owned by root. After a change to it here, copy it again: no deploy does that.
+2. Run `pi-door setup` and add the address it prints to an authenticator app, as a QR code or by its secret. Keep the secret in a
+   password manager as well, for a lost phone. `pi-door setup --replace` makes a new one and stops the old one.
+3. Type `unlock-pi` in T3. It makes the container's key and prints the line for `~/.ssh/authorized_keys` on the Pi. To hear about each
+   opening, put `PI_DOOR_NOTIFY=<a program that takes a message>` in front of the command in that line.
+
+To take the access away, delete that line. What this does not protect against: [ADR 2](docs/adr/0002-a-door-to-the-pi.md).
 
 ## What the Pi must provide
 
@@ -82,7 +89,7 @@ The compose module and the deploy script live in the Pi's dot-files, and are
 | Its own cgroup namespace (the Docker default) | Without it the freezer pauses nothing, so T3 refuses to start |
 | IPv6 sockets left enabled | T3's source says Antigravity needs them |
 | A proxy in front that passes on only T3's own cookie (`t3_session…`) | Agents run as the same user as T3, so they could read any other cookie it is sent |
-| The public half of the container's own key, if agents may work on the Pi | `on-pi`, see above |
+| `host/pi-door.py` and the public half of the container's key, if agents may work on the Pi | `on-pi`, see above |
 | A forced-command SSH key that accepts `deploy sha256:<digest> <commit>` | The deploy job. Registry user and token arrive on stdin |
 
 The examples below assume the container is called `ex-longinquo-fabricamus`.
@@ -142,7 +149,7 @@ with. The container has that command. It fetches the shared rules each time, so 
 
 | Command | What it proves |
 |---|---|
-| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the key to the Pi opens only with its password, for an hour |
+| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the door to the Pi opens only with a code, for an hour |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
 | `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network) |
 
