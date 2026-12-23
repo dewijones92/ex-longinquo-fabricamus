@@ -135,3 +135,8 @@ echo "ok   both agents read the shared instructions"
 usage=$(docker run --rm --entrypoint review-pr "$image" 2>&1) || true
 [[ "$usage" == *"usage: review-pr <number>"* ]] || fail "review-pr does not start: $usage"
 echo "ok   review-pr fetches the shared rules and starts"
+locked=$(inside on-pi hostname 2>&1) && fail "on-pi ran while the Pi was locked"
+[[ "$locked" == *"type: unlock-pi"* ]] || fail "on-pi does not say how to unlock the Pi: $locked"
+refused=$(inside unlock-pi 2>&1) && fail "unlock-pi ran without a terminal"
+[[ "$refused" == *"needs a person"* ]] || fail "unlock-pi does not start: $refused"
+echo "ok   the Pi is locked until a person unlocks it"
