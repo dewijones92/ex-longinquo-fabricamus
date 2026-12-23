@@ -1,6 +1,6 @@
 # 1. The Pi's own files are kept in code, but applied by hand 🔒
 
-Status: accepted, 2026-12-23
+Status: accepted, 2026-12-23. [ADR 2](0002-a-locked-key-to-the-pi.md) adds a way for the owner to let an agent in the container apply them.
 
 ## Context
 
