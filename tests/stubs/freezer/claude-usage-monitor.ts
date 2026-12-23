@@ -57,6 +57,9 @@ if (mode === "hang") {
   say("info", "tick.done monitor tick complete highestPercent=99");
 } else if (mode === "no-usage") {
   say("info", "tick.done monitor tick complete highestPercent=null");
+} else if (mode === "released") {
+  say("info", "thaw.done Claude processes released affected=1 cgroups=0 unchanged=0 fallback=1 failed=0 pids=[1]");
+  say("error", "tick.skipped usage reading unavailable; tripwire and restore both idle error=token expired");
 } else if (mode === "skipped") {
   say("error", "tick.skipped usage reading unavailable; tripwire and restore both idle error=not signed in");
 } else if (mode !== "silent") {

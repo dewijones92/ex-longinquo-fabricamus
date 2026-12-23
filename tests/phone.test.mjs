@@ -65,6 +65,14 @@ test("something unreadable does not block the messages after it", () => {
   assert.deepEqual(readdirSync(outbox), ["0.txt.unreadable"]);
 });
 
+test("a file with an unusual name or no real text cannot be sent for ever", () => {
+  writeFileSync(join(outbox, "a,b.txt"), "Again and again");
+  writeFileSync(join(outbox, "c\td.txt"), "Again and again");
+  writeFileSync(join(outbox, "e.txt"), "\0\u0007\n");
+  assert.deepEqual(waiting(), []);
+  assert.deepEqual(readdirSync(outbox).sort(), ["a,b.txt.unreadable", "c\td.txt.unreadable"]);
+});
+
 test("background work that ends does not restart the clock or replace what was asked", () => {
   const ended = "<task-notification> <task-id>b1</task-id> done </task-notification>";
   tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: "Run the swarm" });
@@ -123,6 +131,7 @@ test("a project cannot move Claude to a paid key or another provider", () => {
   const settings = JSON.parse(readFileSync(new URL("../agents/claude-managed-settings.json", import.meta.url), "utf8"));
   assert.equal(settings.forceLoginMethod, "claudeai");
   for (const provider of ["BEDROCK", "VERTEX", "FOUNDRY", "MANTLE", "ANTHROPIC_AWS", "ANTHROPIC_GOOGLE_CLOUD", "GATEWAY"]) assert.equal(settings.env[`CLAUDE_CODE_USE_${provider}`], "");
+  for (const route of ["BASE_URL", "CUSTOM_HEADERS", "UNIX_SOCKET"]) assert.equal(settings.env[`ANTHROPIC_${route}`], "");
 });
 
 test("both hook files call the script that ships in the image", () => {

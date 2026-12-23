@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 const OUTBOX = process.env.PHONE_OUTBOX ?? join(process.env.HOME ?? "/home/dewi", ".phone-outbox");
 const MOST = 10;
 const LONGEST = 400;
+const USUAL_NAME = /^[\w-]+\.txt$/;
 
 function remove(name) {
   rmSync(join(OUTBOX, basename(name)), { recursive: true, force: true });
@@ -19,7 +20,8 @@ function waiting() {
 
 function read(name) {
   try {
-    return readFileSync(join(OUTBOX, name), "utf8").replace(/\s+/g, " ").trim();
+    if (!USUAL_NAME.test(name)) throw new Error("it has an unusual name");
+    return readFileSync(join(OUTBOX, name), "utf8").replace(/[\s\p{Cc}]+/gu, " ").trim();
   } catch (error) {
     console.error(`dewidebug drain-phone-outbox: kept ${name} aside, it cannot be read: ${error.message}`);
     renameSync(join(OUTBOX, name), join(OUTBOX, `${name}.unreadable`));

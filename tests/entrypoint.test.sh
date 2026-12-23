@@ -274,6 +274,16 @@ test_keeps_the_pause_when_the_freezer_cannot_decide() {
   [ ! -e "$home/.phone-outbox" ] || fail "the phone was told: $(cat "$home"/.phone-outbox/*.txt)"
 }
 
+test_ends_the_pause_when_the_freezer_releases_claude_without_a_reading() {
+  mkdir -p "$sandbox/state"
+  echo limit >"$sandbox/state/paused"
+  freezer_mode released
+  start
+  wait_until_started
+  [ ! -e "$sandbox/state/paused" ] || fail "it still counts as paused, so Claude can never renew its login"
+  grep -q "running again" "$home"/.phone-outbox/*.txt || fail "the phone was not told"
+}
+
 test_links_the_phone_alerts() {
   mkdir -p "$home/.t3/userdata/providers/antigravity/abc" "$home/.gemini/config/plugins/mail"
   start
