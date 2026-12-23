@@ -132,5 +132,6 @@ for link in /home/dewi/.claude/CLAUDE.md /home/dewi/.gemini/AGENTS.md; do
   inside grep -q "slow Raspberry Pi" "$link" || fail "$link does not lead to the shared instructions"
 done
 echo "ok   both agents read the shared instructions"
-[[ "$(inside review-pr 2>&1 || true)" == *"usage: review-pr <number>"* ]] || fail "review-pr does not start: $(inside review-pr 2>&1)"
+usage=$(docker run --rm --entrypoint review-pr "$image" 2>&1) || true
+[[ "$usage" == *"usage: review-pr <number>"* ]] || fail "review-pr does not start: $usage"
 echo "ok   review-pr fetches the shared rules and starts"
