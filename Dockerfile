@@ -58,7 +58,7 @@ RUN if [ "$AGY_X64_VERSION" != "$AGY_ARM64_VERSION" ]; then \
   install -D -m 0755 antigravity /out/agy
 
 FROM download AS freezer
-ARG CLAUDE_TOOLS_SHA=239c5b5f17ff1d09d8aea9aca827fba1ff4019d7
+ARG CLAUDE_TOOLS_SHA=de6cbd572f7209e597ad624dd276a354fc694fa3
 RUN curl -fsSL --retry 3 -o claude-tools.tar.gz \
     "https://github.com/dewijones92/claude-tools/archive/${CLAUDE_TOOLS_SHA}.tar.gz"; \
   mkdir -p /out/claude-tools; \
