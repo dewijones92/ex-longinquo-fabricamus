@@ -48,7 +48,8 @@ message waits until it is sent, and the container holds no login for a chat serv
 
 ## What the Pi must provide
 
-The compose module and the deploy script live in the Pi's dot-files. They need:
+The compose module and the deploy script live in the Pi's dot-files, and are
+[applied by hand on purpose](docs/adr/0001-the-pi-side-is-applied-by-hand.md). They need:
 
 | What | Why |
 |---|---|

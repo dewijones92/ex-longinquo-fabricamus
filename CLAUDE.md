@@ -14,7 +14,8 @@ A container image with T3 Code, Claude Code and Antigravity for a Raspberry Pi. 
   `claude.exe`, of the process or of the program it runs. Another name would never be paused.
 - **This repository is public, and so are its build logs.** Nothing private and no names of employers or customers, in files,
   commits, pull requests or test output.
-- **Everything the container needs from outside is in the README's table.** The host's side lives elsewhere.
+- **Everything the container needs from outside is in the README's table.** The host's side lives elsewhere,
+  and is [applied by hand on purpose](docs/adr/0001-the-pi-side-is-applied-by-hand.md).
 - **Every version pin needs a Renovate manager.** `tests/pins.test.mjs` fails if one is missing.
 - **Antigravity has a version for each architecture on purpose.** Renovate updates a version and its checksum as one
   piece of text, so a shared version line would leave the second checksum stale.
