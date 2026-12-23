@@ -15,7 +15,7 @@ A key locked with a password is better, but a long password is hard to type on a
 
 ## Decision
 
-- The container's key can start one script on the Pi, `pi-door`, and nothing else, and only from the container's own address.
+- The container's key can start one script on the Pi, `pi-door`, and nothing else, and only from the container's network.
 - The script runs a command only while the door is open. A 6-digit code from the owner's authenticator app opens it for an hour.
 - The Pi checks the code and holds the secret behind it. Nothing in the container can, because every agent there runs as the same user.
 - A code works once, and wrong ones make the door stay shut for longer and longer.
@@ -28,5 +28,7 @@ A key locked with a password is better, but a long password is hard to type on a
 - In that hour every agent in the container can run anything that the Pi's user may, which includes leaving another way in. The alert and
   the journal show that something happened, not that it was harmless.
 - A command that started within the hour runs to its end.
-- An agent that guesses codes can keep the owner out for up to a day. The phone hears about that too.
-- It does not help when T3 is down. The owner needs a second way in for that, such as an SSH app on the phone.
+- An agent that keeps guessing can keep the owner out for as long as it goes on, because each wrong code after a wait starts a new one. The
+  phone hears about each new wait. To end it, stop the agent, then delete `~/.local/state/pi-door/state.json` on the Pi. That needs the
+  second way in below.
+- It does not help when T3 is down either. The owner needs a second way in for that, such as an SSH app on the phone.

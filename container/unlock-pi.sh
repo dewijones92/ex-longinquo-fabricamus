@@ -27,7 +27,8 @@ read -rp "🔢 The 6 digits from your authenticator app: " code
 status=0
 ask_the_pi 'pi-door unlock' <<<"$code" || status=$?
 if [ "$status" -eq 255 ]; then
+  address=$(pi_address)
   echo "The Pi did not let this container in. If it does not know it yet, this line goes in ~/.ssh/authorized_keys on the Pi:" >&2
-  echo "restrict,from=\"$(hostname -i | cut -d' ' -f1)\",command=\"/usr/local/bin/pi-door\" $(cat "$PI_KEY.pub")" >&2
+  echo "restrict,from=\"${address%.*.*}.0.0/16\",command=\"/usr/local/bin/pi-door\" $(cat "$PI_KEY.pub")" >&2
 fi
 exit "$status"

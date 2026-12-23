@@ -41,6 +41,7 @@ function sandbox(settings = {}, { setUp = true } = {}) {
     LANG: 'C.UTF-8',
     ROUTES_FILE: join(home, 'route'),
     PI_DOOR_FOLDER: join(home, 'door'),
+    PYTHONDONTWRITEBYTECODE: '1',
     PI_DOOR_NOTIFY: script('notify', `#!/usr/bin/env bash\nprintf '%s\\n' "$1" >>"${home}/told"\n`),
     ...settings,
   };
@@ -138,10 +139,39 @@ test('after five wrong codes even a right one has to wait, and the owner hears a
   assert.match(guess(freshCode(box)).stderr, /Try again in 15 minutes/);
   assert.equal(run(box, 'on-pi.sh', 'true').status, 77);
   assert.equal(await told(box, /5 wrong codes in a row/), true);
+  for (let i = 0; i < 3; i++) guess(wrongCode(box));
+  await wait(300);
+  assert.equal(readFileSync(join(box.home, 'told'), 'utf8').match(/wrong codes in a row/g).length, 1);
 
   const file = join(box.home, 'door/state.json');
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), wait_until: 0 }));
   assert.match(guess(wrongCode(box)).stderr, /next 30 minutes/);
+});
+
+test('when the phone cannot be told, it says so and still says that the Pi is open', async () => {
+  const box = sandbox({ PI_DOOR_NOTIFY: '/nowhere/notify' });
+  const { status, shown } = await unlock(box, freshCode(box));
+  assert.equal(status, 0, shown);
+  assert.match(shown, /could not be told/);
+  assert.match(shown, /open for 60 minutes/);
+});
+
+test('the log has the whole of a long command', () => {
+  const lines = spawnSync('python3', ['-c', `
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("door", sys.argv[1])
+door = importlib.util.module_from_spec(importlib.util.spec_from_loader("door", loader))
+sys.argv = ["pi-door", "help"]
+try:
+    loader.exec_module(door)
+except SystemExit:
+    pass
+door.syslog.syslog = print
+door.log_command("run", "echo start; " + "x" * 5000 + "; echo THE END")
+`, door], { env: { ...process.env, PI_DOOR_FOLDER: mkdtempSync(join(tmpdir(), 'pi-door-')) }, encoding: 'utf8' }).stdout.trim().split('\n');
+  assert.ok(lines.length > 3 && lines.every((line) => line.length < 1000), String(lines.length));
+  assert.match(lines[0], /run \[1\/\d+\].*echo start/);
+  assert.match(lines.at(-1), /THE END/);
 });
 
 test('what is not a code opens nothing and counts for nothing', () => {
@@ -177,5 +207,5 @@ test('a Pi without a secret, or that does not know the container, says what to d
   const unknown = sandbox({ FAKE_SSH_REFUSES: 'yes' });
   const { status, shown } = await unlock(unknown, '123456');
   assert.equal(status, 255);
-  assert.match(shown, /restrict,from="[^"]+",command="\/usr\/local\/bin\/pi-door" ssh-ed25519 /);
+  assert.match(shown, /restrict,from="172\.18\.0\.0\/16",command="\/usr\/local\/bin\/pi-door" ssh-ed25519 /);
 });
