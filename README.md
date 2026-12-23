@@ -48,6 +48,12 @@ Nothing here sends them. The host watches the folder and runs `container/drain-p
 tab and a message on each line. Once a message has gone, the host runs it again with `--sent` and that file name. So a
 message waits until it is sent, and the container holds no login for a chat service.
 
+## No builds here 🚫
+
+`container/no-builds.mjs` is a hook in both agents. Before each command it refuses the usual build, test and lint tools
+(Gradle, npm, pnpm, Vitest, ESLint, pytest, Flutter, make and so on) and tells the agent to push and let GitHub Actions do
+it. Updating only a lockfile is allowed. It stops habits, not an agent that hides a build inside a script of its own.
+
 ## What the Pi must provide
 
 The compose module and the deploy script live in the Pi's dot-files, and are
@@ -119,7 +125,7 @@ with. The container has that command. It fetches the shared rules each time, so 
 
 | Command | What it proves |
 |---|---|
-| `node --test tests/*.test.mjs` | Renovate can read every pin, and the phone alerts say the right thing |
+| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, and builds are refused while editing, reading and Git are not |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
 | `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network) |
 

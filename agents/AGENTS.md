@@ -1,13 +1,13 @@
 # Working on this machine
 
-This is a slow Raspberry Pi with little memory. You edit and push here. GitHub compiles and tests.
+This is a slow Raspberry Pi with little memory. You edit and push here. GitHub does everything else.
 
-- **Never do heavy work here.** Do not compile, build an app, run an emulator or run a full test suite.
+- **No builds, tests or linting here, not even for one file.** The usual commands for it are refused. Do not look for a way
+  round that, and do not install packages to run them.
 - **Let GitHub Actions do it.** Make the change, push a branch and open a pull request. Then read the result with
   `gh pr checks` and `gh run view --log-failed`, fix what failed and push again.
-- **Small checks are fine**, such as linting or testing one file.
-- **Read the repo's own `CLAUDE.md` or `AGENTS.md` first** and follow it. Where it tells you to build or test locally, let
-  GitHub Actions do that part.
+- **Read the repo's own `CLAUDE.md` or `AGENTS.md` first** and follow it. Where it tells you to build, test or lint locally,
+  let GitHub Actions do that part.
 - **Stay free to talk.** The agent the owner is chatting to plans, answers and reports. It does not build. It gives the
   building to a helper in the background, on the same model at high effort (an Opus starts an Opus, a Neon starts a Neon),
   and goes straight back to the owner. Tell the helper everything it needs, because it has not seen the chat, and pass on
@@ -24,8 +24,8 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub c
   this container is gone after the next one. When something works, make it permanent with a pull request to the
   repository that owns it: this container is `dewijones92/ex-longinquo-fabricamus`.
 - **Never commit secrets**: no tokens, keys, passwords or `.env` files.
-- **Swarms and subagents are welcome**, up to about 8 at once. They read, think and edit. None of them compiles or runs a
-  full test suite here.
+- **Swarms and subagents are welcome**, up to about 8 at once. They read, think and edit. None of them builds, tests or
+  lints here.
 - **No work for an employer on this machine**, and none of an employer's code. If a task needs either, stop and say so.
 - **Explain like I'm 13 first.** Start every reply to the owner with a short, plain-English paragraph explaining the
   answer as if to a 13-year-old, then give the rest of your message below it.

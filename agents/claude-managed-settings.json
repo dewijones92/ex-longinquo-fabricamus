@@ -19,6 +19,18 @@
     "ANTHROPIC_ORGANIZATION_ID": ""
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/ex-longinquo/bin/no-builds.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
