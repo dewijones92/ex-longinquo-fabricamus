@@ -95,7 +95,8 @@ RUN apt-get update \
 RUN usermod --login dewi --home /home/dewi --move-home node \
   && groupmod --new-name dewi node \
   && install -d -o dewi -g dewi /var/lib/ex-longinquo \
-  && ln -s /opt/t3/t3 /usr/local/bin/t3
+  && ln -s /opt/t3/t3 /usr/local/bin/t3 \
+  && ln -s /opt/ex-longinquo/bin/review-pr.sh /usr/local/bin/review-pr
 COPY --link --from=t3 /out/t3 /opt/t3
 COPY --link --from=claude /out/claude /usr/local/bin/claude
 COPY --link --from=agy /out/agy /usr/local/bin/agy
