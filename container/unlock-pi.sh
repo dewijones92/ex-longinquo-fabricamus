@@ -9,10 +9,15 @@ stop() {
   exit 1
 }
 
-make_key() {
-  local new=$PI_KEY.new
+show_line_for_the_pi() {
   local address
   address=$(pi_address) || stop "Could not work out the Pi's address"
+  echo "The Pi must be told about the public half of the key once. This line goes in ~/.ssh/authorized_keys there:"
+  echo "from=\"${address%.*.*}.0.0/16\",no-agent-forwarding,no-port-forwarding,no-X11-forwarding $(cat "$PI_KEY.pub")"
+}
+
+make_key() {
+  local new=$PI_KEY.new
   mkdir -p "$(dirname "$PI_KEY")"
   rm -f "$new" "$new.pub"
   echo "🔑 There is no key yet, so this makes one. Choose a long password, such as four random words, and keep it in your password manager."
@@ -23,8 +28,7 @@ make_key() {
   fi
   mv "$new.pub" "$PI_KEY.pub"
   mv "$new" "$PI_KEY"
-  echo "✅ The key is made. The Pi must be told about its public half once. Add this line to ~/.ssh/authorized_keys there:"
-  echo "from=\"${address%.*.*}.0.0/16\",no-agent-forwarding,no-port-forwarding,no-X11-forwarding $(cat "$PI_KEY.pub")"
+  echo "✅ The key is made"
 }
 
 start_holder() {
@@ -53,7 +57,13 @@ esac
 [ -t 0 ] || stop "This needs a person and a terminal. Open the terminal in T3 and type: unlock-pi"
 [ -f "$PI_KEY" ] || make_key
 start_holder
-ssh-add -q -t "$PI_UNLOCKED_SECONDS" "$PI_KEY" || stop "Wrong password, so the Pi is still locked"
-echo "🔓 Unlocked until $(date -d "+$PI_UNLOCKED_SECONDS seconds" +%H:%M). To lock it sooner: unlock-pi --lock"
-name=$("$here/on-pi.sh" hostname) || stop "The key is unlocked, but the Pi did not let it in. Does the Pi know the public half, $PI_KEY.pub?"
+if ! ssh-add -q -t "$PI_UNLOCKED_SECONDS" "$PI_KEY"; then
+  ! pi_is_unlocked || stop "Wrong password. The Pi is still open from the last time. To lock it: unlock-pi --lock"
+  stop "Wrong password, so the Pi is still locked"
+fi
+echo "🔓 Unlocked for $((PI_UNLOCKED_SECONDS / 60)) minutes. To lock it sooner: unlock-pi --lock"
+if ! name=$("$here/on-pi.sh" hostname); then
+  show_line_for_the_pi
+  stop "The key is unlocked, but the Pi did not let it in. If it does not have that line yet, add it and try again"
+fi
 echo "✅ Connected to $name"

@@ -62,8 +62,8 @@ The container cannot touch the Pi around it, except through a key that is locked
 - `unlock-pi`, typed by the owner in T3's terminal, asks for the password and opens it for an hour, for every agent in the
   container. `unlock-pi --lock` closes it sooner, and so does a restart of the container.
 
-The first `unlock-pi` makes the key and prints the line that the Pi needs in `~/.ssh/authorized_keys`. That line accepts the key only
-from the container's own network. The key is saved scrambled with the password in `~/.ssh/raspberry-pi`. Unlocked, it is only in the memory
+The first `unlock-pi` makes the key. Until the Pi lets it in, each one prints the line that the Pi needs in `~/.ssh/authorized_keys`. Use
+that whole line, because it accepts the key only from the container's own network. The key is saved scrambled with the password in `~/.ssh/raspberry-pi`. Unlocked, it is only in the memory
 of `ssh-agent`. To take the access away for good, delete that line on the Pi. A forgotten password cannot be recovered: delete
 the line and the key, and run `unlock-pi` again.
 
