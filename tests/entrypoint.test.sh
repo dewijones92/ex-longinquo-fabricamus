@@ -251,12 +251,17 @@ test_refuses_when_a_claude_cannot_be_paused() {
   assert_logged "a running Claude could not be paused"
 }
 
-test_drops_a_usage_figure_from_before_the_restart() {
+test_keeps_the_last_usage_figure_and_the_pause_over_a_restart() {
   mkdir -p "$home/.cache/claude-usage"
   echo '{"data":{"as_of":"2099-01-01T00:00:00Z"}}' >"$home/.cache/claude-usage/plan-limits.json"
+  mkdir -p "$sandbox/state"
+  echo limit >"$sandbox/state/paused"
+  freezer_mode paused
   start
   wait_until_started
-  [ ! -e "$home/.cache/claude-usage/plan-limits.json" ] || fail "the old figure is still there"
+  [ -e "$home/.cache/claude-usage/plan-limits.json" ] || fail "the old figure is gone"
+  [ "$(cat "$sandbox/state/paused")" = limit ] || fail "it forgot that Claude was paused"
+  [ ! -e "$home/.phone-outbox" ] || fail "the phone was told again: $(cat "$home"/.phone-outbox/*.txt)"
 }
 
 test_links_the_phone_alerts() {

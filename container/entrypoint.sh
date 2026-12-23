@@ -100,7 +100,7 @@ for provider in "$HOME"/.t3/userdata/providers/antigravity/*/; do
   [ ! -d "$provider" ] || share_antigravity "${provider}config"
 done
 
-rm -f "$FREEZER_HEARTBEAT" "$FREEZER_PAUSED_FLAG" "$FREEZER_CACHE_HOME/claude-usage/plan-limits.json"
+rm -f "$FREEZER_HEARTBEAT"
 "$here/freezer-tick.sh" || refuse "the first freezer run did not pass"
 log "the first freezer run passed: pausing at 98%, checking every ${FREEZER_TICK_SECONDS}s"
 

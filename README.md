@@ -14,14 +14,15 @@ it. The freezer cannot stop a request that has already gone, so switch extra usa
 
 1. Removes every variable that could make an agent use a paid key or another provider (`ANTHROPIC_*`, `AWS_*`,
    `CLAUDE_CODE_USE_*`, `GEMINI_*`, `GOOGLE_*`, `OPENAI_*` and `CLAUDE_CODE_OAUTH_TOKEN`), and logs which were set, never
-   their values.
+   their values. A project's own settings file cannot bring a paid key back: `agents/claude-managed-settings.json` allows
+   only the Claude subscription login.
 2. Checks that the freezer is there. It is [claude-tools](https://github.com/dewijones92/claude-tools), built into the image
    at the commit in `CLAUDE_TOOLS_SHA` and owned by root, so agents in the container cannot change it.
 3. Links `~/.claude/CLAUDE.md` and `~/.gemini/AGENTS.md` to the shared instructions in `agents/AGENTS.md`. A file already
    there is moved to `<name>.before-ex-longinquo.<time>`.
 4. Links the phone alerts and the terminal's plugins into each of T3's Antigravity folders. T3 keeps those apart from
    `~/.gemini`. A new Antigravity provider gets them at the next start.
-5. Forgets the last usage figure, runs the freezer once, then starts the freezer loop and T3 on port 3773.
+5. Runs the freezer once, then starts the freezer loop and T3 on port 3773. A pause carries on over a restart.
 
 The loop runs the freezer every 60 seconds. While Claude is paused it also looks five times a second for new sessions and
 pauses them. With no Claude subscription signed in, every session is paused, because it could only be using a paid key. T3's own check on
@@ -41,8 +42,9 @@ freezer run is under 3 minutes old.
 over a minute finishes (✅) or fails (❌), and when Claude needs an answer (🙋). The freezer leaves one when it pauses Claude
 (🧊) and when Claude runs again (▶️). Swarm helpers stay quiet; only the thread that started them reports.
 
-Nothing here sends them. The host watches the folder, runs `container/drain-phone-outbox.mjs`, which prints the messages and
-removes them, and passes them on, so the container holds no login for a chat service.
+Nothing here sends them. The host watches the folder and runs `container/drain-phone-outbox.mjs`, which prints a file name, a
+tab and a message on each line. Once a message has gone, the host runs it again with `--sent` and that file name. So a
+message waits until it is sent, and the container holds no login for a chat service.
 
 ## What the Pi must provide
 

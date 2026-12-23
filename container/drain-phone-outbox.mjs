@@ -1,9 +1,13 @@
 import { readFileSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 const OUTBOX = process.env.PHONE_OUTBOX ?? join(process.env.HOME ?? "/home/dewi", ".phone-outbox");
 const MOST = 10;
 const LONGEST = 400;
+
+function remove(name) {
+  rmSync(join(OUTBOX, basename(name)), { recursive: true, force: true });
+}
 
 function waiting() {
   try {
@@ -13,10 +17,24 @@ function waiting() {
   }
 }
 
-const names = waiting();
-for (const name of names.slice(0, MOST)) {
-  const text = readFileSync(join(OUTBOX, name), "utf8").replace(/\s+/g, " ").trim();
-  if (text) console.log([...text].slice(0, LONGEST).join(""));
+function read(name) {
+  try {
+    return readFileSync(join(OUTBOX, name), "utf8").replace(/\s+/g, " ").trim();
+  } catch {
+    return "";
+  }
 }
-if (names.length > MOST) console.log(`🤖 and ${String(names.length - MOST)} more, see T3`);
-for (const name of names) rmSync(join(OUTBOX, name));
+
+if (process.argv[2] === "--sent") {
+  for (const name of (process.argv[3] ?? "").split(",")) if (name.endsWith(".txt")) remove(name);
+} else {
+  const messages = [];
+  for (const name of waiting()) {
+    const text = read(name);
+    if (text) messages.push({ name, text });
+    else remove(name);
+  }
+  for (const { name, text } of messages.slice(0, MOST)) console.log(`${name}\t${[...text].slice(0, LONGEST).join("")}`);
+  const rest = messages.slice(MOST).map(({ name }) => name);
+  if (rest.length > 0) console.log(`${rest.join(",")}\t🤖 and ${String(rest.length)} more, see T3`);
+}

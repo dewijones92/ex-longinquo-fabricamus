@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -15,15 +15,21 @@ afterEach(() => {
   rmSync(outbox, { recursive: true });
 });
 
-function run(name, input, quiet = "0") {
+function run(name, input, quiet = "0", args = []) {
   const env = { ...process.env, PHONE_OUTBOX: outbox, PHONE_QUIET_SECONDS: quiet };
-  const result = spawnSync(process.execPath, [script(name)], { input, env, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [script(name), ...args], { input, env, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
 
 const tell = (event, quiet) => run("tell-phone.mjs", JSON.stringify(event), quiet);
-const drain = () => run("drain-phone-outbox.mjs", "").split("\n").filter(Boolean);
+const waiting = () =>
+  run("drain-phone-outbox.mjs", "")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.split("\t"));
+const sent = (names) => run("drain-phone-outbox.mjs", "", "0", ["--sent", names]);
+const drain = () => waiting().map(([names, text]) => (sent(names), text));
 
 const claude = { session_id: "s1", cwd: "/home/dewi/code/piano" };
 const agy = { conversationId: "c1", rootConversationId: "c1", cwd: "/home/dewi/code/totum" };
@@ -42,6 +48,33 @@ test("a quick turn, and one with work still in the background, stay quiet", () =
   assert.deepEqual(drain(), []);
   tell({ ...claude, hook_event_name: "Stop" }, "60");
   assert.deepEqual(drain(), []);
+});
+
+test("a message stays until it is marked as sent", () => {
+  tell({ ...claude, hook_event_name: "StopFailure" });
+  const [[names, text]] = waiting();
+  assert.deepEqual(waiting(), [[names, text]]);
+  sent(names);
+  assert.deepEqual(waiting(), []);
+});
+
+test("something unreadable does not block the messages after it", () => {
+  mkdirSync(join(outbox, "0.txt"));
+  tell({ ...claude, hook_event_name: "StopFailure" });
+  assert.equal(drain().length, 1);
+  assert.deepEqual(readdirSync(outbox), []);
+});
+
+test("background work that ends does not restart the clock or replace what was asked", () => {
+  const ended = "<task-notification> <task-id>b1</task-id> done";
+  tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: "Run the swarm" });
+  tell({ ...claude, hook_event_name: "Stop", background_tasks: [{ id: "b1" }] });
+  tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: ended });
+  tell({ ...claude, hook_event_name: "Stop" });
+  assert.deepEqual(drain(), ["🤖 Claude ✅ finished after 0 min in piano: Run the swarm"]);
+  tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: ended });
+  tell({ ...claude, hook_event_name: "Stop" });
+  assert.deepEqual(drain(), ["🤖 Claude ✅ finished after 0 min in piano"]);
 });
 
 test("an error and a question always reach the phone", () => {
@@ -79,6 +112,12 @@ test("a flood is cut to ten and a summary, and each message stays one short line
   assert.ok(lines[0].startsWith("message 10 second line"));
   assert.equal([...lines[0]].length, 400);
   assert.equal(lines[10], "🤖 and 5 more, see T3");
+});
+
+test("a project cannot move Claude to a paid key or another provider", () => {
+  const settings = JSON.parse(readFileSync(new URL("../agents/claude-managed-settings.json", import.meta.url), "utf8"));
+  assert.equal(settings.forceLoginMethod, "claudeai");
+  for (const provider of ["BEDROCK", "VERTEX", "FOUNDRY", "MANTLE"]) assert.equal(settings.env[`CLAUDE_CODE_USE_${provider}`], "");
 });
 
 test("both hook files call the script that ships in the image", () => {
