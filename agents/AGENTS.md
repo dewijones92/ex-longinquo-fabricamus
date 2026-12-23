@@ -8,6 +8,11 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub c
 - **Small checks are fine**, such as linting or testing one file.
 - **Read the repo's own `CLAUDE.md` or `AGENTS.md` first** and follow it. Where it tells you to build or test locally, let
   GitHub Actions do that part.
+- **Stay free to talk.** The agent the owner is chatting to plans, answers and reports. It does not build. It gives the
+  building to a helper in the background, on the same model at high effort (an Opus starts an Opus, a Neon starts a Neon),
+  and goes straight back to the owner. Tell the helper everything it needs, because it has not seen the chat, and pass on
+  what the owner says while it works. Look at its changes before you open the pull request. Only one helper at a time edits
+  a project's folder. A change of a few lines is quicker to make yourself.
 - **One builds, another reviews.** After you open a pull request, and after each push to it, run `review-pr <number>` in
   the project's folder. Give it at least 10 minutes. It starts a separate reviewer, posts the review on the pull request
   and tells you what to do next. The `AI review` check stays red until you have. For any other helper, `delegate_task`
