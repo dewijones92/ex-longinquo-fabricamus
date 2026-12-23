@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const OUTBOX = process.env.PHONE_OUTBOX ?? join(process.env.HOME ?? "/home/dewi", ".phone-outbox");
@@ -32,6 +32,7 @@ function setAside(name, why) {
 function read(name) {
   try {
     if (!USUAL_NAME.test(name)) throw new Error("it has an unusual name");
+    if (!lstatSync(join(OUTBOX, name)).isFile()) throw new Error("it is not a file");
     return readFileSync(join(OUTBOX, name), "utf8").replace(/[\s\p{Cc}]+/gu, " ").trim();
   } catch (error) {
     setAside(name, error.message);

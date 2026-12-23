@@ -36,7 +36,11 @@ if grep -Eq '^[0-9:]{8} [a-z]+ +monitor tick\.done .*highestPercent=null( |$)' "
   exit 1
 fi
 
-if grep -Eq '^[0-9:]{8} [a-z]+ +monitor freeze\.done ' "$output"; then
+if grep -Eq '^[0-9:]{8} [a-z]+ +monitor freeze\.done .*failed=[1-9]' "$output"; then
+  touch "$FREEZER_PAUSED_FLAG"
+  log "freezer tick failed: a running Claude could not be paused"
+  exit 1
+elif grep -Eq '^[0-9:]{8} [a-z]+ +monitor freeze\.done ' "$output"; then
   if grep -Eq '^[0-9:]{8} [a-z]+ +monitor kill\.breach ' "$output" && ! grep -qs limit "$FREEZER_PAUSED_FLAG"; then
     tell_phone "🧊 Claude is paused, so that it does not use paid credits. It carries on by itself after the limit resets."
     echo limit >"$FREEZER_PAUSED_FLAG"
@@ -47,10 +51,6 @@ elif grep -Eq '^[0-9:]{8} [a-z]+ +monitor (tick|thaw)\.done ' "$output"; then
     tell_phone "▶️ Claude is running again."
   fi
   rm -f "$FREEZER_PAUSED_FLAG"
-fi
-if grep -Eq '^[0-9:]{8} [a-z]+ +monitor freeze\.done .*failed=[1-9]' "$output"; then
-  log "freezer tick failed: a running Claude could not be paused"
-  exit 1
 fi
 
 touch "$FREEZER_HEARTBEAT"

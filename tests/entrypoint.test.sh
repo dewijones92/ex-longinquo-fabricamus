@@ -249,6 +249,11 @@ test_refuses_when_a_claude_cannot_be_paused() {
   start
   assert_refused "the first freezer run did not pass"
   assert_logged "a running Claude could not be paused"
+  [ ! -e "$home/.phone-outbox" ] || fail "the phone was told that Claude is paused: $(cat "$home"/.phone-outbox/*.txt)"
+  freezer_mode paused
+  start
+  wait_until_started
+  grep -q "Claude is paused" "$home"/.phone-outbox/*.txt || fail "the phone was not told when pausing worked"
 }
 
 test_keeps_the_last_usage_figure_and_the_pause_over_a_restart() {
