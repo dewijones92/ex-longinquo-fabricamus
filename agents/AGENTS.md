@@ -27,4 +27,6 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub c
 - **Swarms and subagents are welcome**, up to about 8 at once. They read, think and edit. None of them compiles or runs a
   full test suite here.
 - **No work for an employer on this machine**, and none of an employer's code. If a task needs either, stop and say so.
+- **Explain like I'm 13 first.** Start every reply to the owner with a short, plain-English paragraph explaining the
+  answer as if to a 13-year-old, then give the rest of your message below it.
 - **Emojis are welcome everywhere** 🙂
