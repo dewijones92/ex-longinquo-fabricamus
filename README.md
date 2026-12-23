@@ -93,10 +93,11 @@ is at 0.x, wait for a person. A merge to `main` publishes the image and, when th
 Secrets for the deploy job, in the environment `pi`, which only `main` can use: `PI_DEPLOY_SSH_KEY`, `PI_HOST`,
 `PI_KNOWN_HOSTS`.
 
-## Changing this repo 🐰
+## Changing this repo 🔍
 
-Every change is a pull request, and merges only when every check is green. CodeRabbit reviews it, and the
-[shared rules](https://github.com/dewijones92/semel-scriptum-ubique-valet) decide what must be dealt with.
+Every change is a pull request, and merges only when every check is green. `review-pr <number>` gets it reviewed by a
+separate agent, and the [shared rules](https://github.com/dewijones92/semel-scriptum-ubique-valet) decide what must be dealt
+with. The container has that command. It fetches the shared rules each time, so a new rule needs no new image.
 
 ## Getting back in when it breaks
 
