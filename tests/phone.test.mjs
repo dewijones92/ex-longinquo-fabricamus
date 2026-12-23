@@ -62,19 +62,24 @@ test("something unreadable does not block the messages after it", () => {
   mkdirSync(join(outbox, "0.txt"));
   tell({ ...claude, hook_event_name: "StopFailure" });
   assert.equal(drain().length, 1);
-  assert.deepEqual(readdirSync(outbox), []);
+  assert.deepEqual(readdirSync(outbox), ["0.txt.unreadable"]);
 });
 
 test("background work that ends does not restart the clock or replace what was asked", () => {
-  const ended = "<task-notification> <task-id>b1</task-id> done";
+  const ended = "<task-notification> <task-id>b1</task-id> done </task-notification>";
   tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: "Run the swarm" });
+  const started = join(outbox, "started", claude.session_id);
+  writeFileSync(started, JSON.stringify({ ...JSON.parse(readFileSync(started, "utf8")), at: Date.now() - 300000 }));
   tell({ ...claude, hook_event_name: "Stop", background_tasks: [{ id: "b1" }] });
   tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: ended });
   tell({ ...claude, hook_event_name: "Stop" });
-  assert.deepEqual(drain(), ["🤖 Claude ✅ finished after 0 min in piano: Run the swarm"]);
+  assert.deepEqual(drain(), ["🤖 Claude ✅ finished after 5 min in piano: Run the swarm"]);
   tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: ended });
   tell({ ...claude, hook_event_name: "Stop" });
   assert.deepEqual(drain(), ["🤖 Claude ✅ finished after 0 min in piano"]);
+  tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: `${ended} Explain this` });
+  tell({ ...claude, hook_event_name: "Stop" });
+  assert.match(drain()[0], /Explain this$/);
 });
 
 test("an error and a question always reach the phone", () => {
@@ -117,7 +122,7 @@ test("a flood is cut to ten and a summary, and each message stays one short line
 test("a project cannot move Claude to a paid key or another provider", () => {
   const settings = JSON.parse(readFileSync(new URL("../agents/claude-managed-settings.json", import.meta.url), "utf8"));
   assert.equal(settings.forceLoginMethod, "claudeai");
-  for (const provider of ["BEDROCK", "VERTEX", "FOUNDRY", "MANTLE"]) assert.equal(settings.env[`CLAUDE_CODE_USE_${provider}`], "");
+  for (const provider of ["BEDROCK", "VERTEX", "FOUNDRY", "MANTLE", "ANTHROPIC_AWS", "ANTHROPIC_GOOGLE_CLOUD", "GATEWAY"]) assert.equal(settings.env[`CLAUDE_CODE_USE_${provider}`], "");
 });
 
 test("both hook files call the script that ships in the image", () => {

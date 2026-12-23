@@ -42,7 +42,7 @@ if grep -Eq '^[0-9:]{8} [a-z]+ +monitor freeze\.done ' "$output"; then
     echo limit >"$FREEZER_PAUSED_FLAG"
   fi
   touch "$FREEZER_PAUSED_FLAG"
-else
+elif grep -Eq '^[0-9:]{8} [a-z]+ +monitor tick\.done ' "$output"; then
   if grep -qs limit "$FREEZER_PAUSED_FLAG"; then
     tell_phone "▶️ Claude is running again."
   fi

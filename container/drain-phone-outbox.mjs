@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const OUTBOX = process.env.PHONE_OUTBOX ?? join(process.env.HOME ?? "/home/dewi", ".phone-outbox");
@@ -20,8 +20,10 @@ function waiting() {
 function read(name) {
   try {
     return readFileSync(join(OUTBOX, name), "utf8").replace(/\s+/g, " ").trim();
-  } catch {
-    return "";
+  } catch (error) {
+    console.error(`dewidebug drain-phone-outbox: kept ${name} aside, it cannot be read: ${error.message}`);
+    renameSync(join(OUTBOX, name), join(OUTBOX, `${name}.unreadable`));
+    return null;
   }
 }
 
@@ -32,7 +34,7 @@ if (process.argv[2] === "--sent") {
   for (const name of waiting()) {
     const text = read(name);
     if (text) messages.push({ name, text });
-    else remove(name);
+    else if (text === "") remove(name);
   }
   for (const { name, text } of messages.slice(0, MOST)) console.log(`${name}\t${[...text].slice(0, LONGEST).join("")}`);
   const rest = messages.slice(MOST).map(({ name }) => name);

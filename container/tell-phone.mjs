@@ -63,7 +63,7 @@ function finished(who, id, project, { asked = "", failed = false } = {}) {
 function claude(input) {
   const id = input.session_id;
   if (input.hook_event_name === "UserPromptSubmit") {
-    const fromBackground = /^\s*<task-notification>/.test(input.prompt ?? "");
+    const fromBackground = /^\s*<task-notification>[\s\S]*<\/task-notification>\s*$/.test(input.prompt ?? "");
     if (!fromBackground) noteStart(id, input.prompt);
     else if (!existsSync(startedFile(id))) noteStart(id, "");
   }
