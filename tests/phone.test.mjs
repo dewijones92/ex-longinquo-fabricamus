@@ -62,15 +62,17 @@ test("something unreadable does not block the messages after it", () => {
   mkdirSync(join(outbox, "0.txt"));
   tell({ ...claude, hook_event_name: "StopFailure" });
   assert.equal(drain().length, 1);
-  assert.deepEqual(readdirSync(outbox), ["0.txt.unreadable"]);
+  assert.match(readdirSync(outbox).join(), /^[\w-]+\.unreadable$/);
 });
 
 test("a file with an unusual name or no real text cannot be sent for ever", () => {
   writeFileSync(join(outbox, "a,b.txt"), "Again and again");
   writeFileSync(join(outbox, "c\td.txt"), "Again and again");
+  writeFileSync(join(outbox, `${"long ".repeat(49)}.txt`), "Again and again");
   writeFileSync(join(outbox, "e.txt"), "\0\u0007\n");
   assert.deepEqual(waiting(), []);
-  assert.deepEqual(readdirSync(outbox).sort(), ["a,b.txt.unreadable", "c\td.txt.unreadable"]);
+  assert.equal(readdirSync(outbox).filter((name) => /^[\w-]+\.unreadable$/.test(name)).length, 3);
+  assert.equal(readdirSync(outbox).length, 3);
 });
 
 test("background work that ends does not restart the clock or replace what was asked", () => {

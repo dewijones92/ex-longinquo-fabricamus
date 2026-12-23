@@ -13,7 +13,8 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub c
      as you. For Claude that is Opus 5.6, for Gemini it is Neon. Without that tool, use your own subagents.
   2. Give it the pull request, what was asked for and the repo's own rules. It only reads. It reports what is wrong, with
      the file, the line and how it fails.
-  3. Check each finding yourself, then fix the high and medium ones. Fix low ones in the first round only.
+  3. Check each finding yourself, then fix the high and medium ones. Fix low ones in the first round only. Send the same
+     reviewer your fixes. From the second round on, it looks only at what changed since the last one.
   4. Ask CodeRabbit last, once your own reviewer is happy, because it allows about one review an hour.
   - A reviewer never starts a reviewer. A helper that builds runs at high effort.
 - **Never commit secrets**: no tokens, keys, passwords or `.env` files.
