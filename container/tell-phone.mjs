@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const HOME = process.env.HOME ?? "/home/dewi";
@@ -62,7 +62,11 @@ function finished(who, id, project, { asked = "", failed = false } = {}) {
 
 function claude(input) {
   const id = input.session_id;
-  if (input.hook_event_name === "UserPromptSubmit") noteStart(id, input.prompt);
+  if (input.hook_event_name === "UserPromptSubmit") {
+    const fromBackground = /^\s*<task-notification>/.test(input.prompt ?? "");
+    if (!fromBackground) noteStart(id, input.prompt);
+    else if (!existsSync(startedFile(id))) noteStart(id, "");
+  }
   else if (input.hook_event_name === "Stop" && !input.background_tasks?.length) finished("Claude", id, input.cwd);
   else if (input.hook_event_name === "StopFailure") finished("Claude", id, input.cwd, { failed: true });
   else if (input.hook_event_name === "Notification")

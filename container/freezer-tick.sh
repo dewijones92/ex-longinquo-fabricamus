@@ -7,6 +7,7 @@ if pkill -TERM -u "$(id -u)" -f -- "$FREEZER_DIR/claude-usage-monitor\.ts --hold
   log "stopped watching for new sessions: this run decides again"
 fi
 
+mkdir -p "$(dirname "$FREEZER_PAUSED_FLAG")"
 output=$(mktemp)
 trap 'rm -f "$output"' EXIT
 
