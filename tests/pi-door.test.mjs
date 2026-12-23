@@ -41,7 +41,6 @@ function sandbox(settings = {}, { setUp = true } = {}) {
     LANG: 'C.UTF-8',
     ROUTES_FILE: join(home, 'route'),
     PI_DOOR_FOLDER: join(home, 'door'),
-    PYTHONDONTWRITEBYTECODE: '1',
     PI_DOOR_NOTIFY: script('notify', `#!/usr/bin/env bash\nprintf '%s\\n' "$1" >>"${home}/told"\n`),
     ...settings,
   };
@@ -168,7 +167,7 @@ except SystemExit:
     pass
 door.syslog.syslog = print
 door.log_command("run", "echo start; " + "x" * 5000 + "; echo THE END")
-`, door], { env: { ...process.env, PI_DOOR_FOLDER: mkdtempSync(join(tmpdir(), 'pi-door-')) }, encoding: 'utf8' }).stdout.trim().split('\n');
+`, door], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PI_DOOR_FOLDER: mkdtempSync(join(tmpdir(), 'pi-door-')) }, encoding: 'utf8' }).stdout.trim().split('\n');
   assert.ok(lines.length > 3 && lines.every((line) => line.length < 1000), String(lines.length));
   assert.match(lines[0], /run \[1\/\d+\].*echo start/);
   assert.match(lines.at(-1), /THE END/);
