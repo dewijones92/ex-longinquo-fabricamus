@@ -125,7 +125,7 @@ with. The container has that command. It fetches the shared rules each time, so 
 
 | Command | What it proves |
 |---|---|
-| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, and builds are refused while everything else is not |
+| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, and builds are refused while editing, reading and Git are not |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
 | `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network) |
 

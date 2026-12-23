@@ -9,10 +9,14 @@ const PATH = "(?:[\\w.~$/-]*/)?";
 const TOOL = new RegExp(`^${PATH}(?:${TOOLS})(?=\\s|$)`);
 const TOOL_ANYWHERE = new RegExp(`(?:^|\\s)${PATH}(?:${TOOLS})(?=[\\s@]|$)`);
 const PACKAGE_MANAGER = /^(?:npm|pnpm|yarn)(?=\s|$)/;
-const ONLY_READS = /^\w+\s+(?:view|info|show|outdated|ls|list|why|audit|config|help|-v|--version|--help)(?=\s|$)/;
+const LIGHT = /^\w+\s+(?:view|info|show|outdated|ls|list|why|audit(?!\s(?:.*\s)?fix(?:\s|$))|config|pkg|root|prefix|whoami|search|ping|help|-v|--version|--help)(?=\s|$)/;
 const ONLY_LOCKFILE = /\s--(?:package-lock-only|lockfile-only)(?=\s|$)/;
-const RUNNER = /^(?:npx|bunx|node|python3?)(?=\s|$)/;
-const BEFORE = /^(?:[({!]|(?:do|then|else|time|nohup|exec|command|env|sudo)(?=\s)|timeout(?:\s+-\S+)*\s+[\d.]+[smhd]?(?=\s)|[A-Za-z_]\w*=\S*(?=\s))\s*/;
+const RUNNER = new RegExp(`^${PATH}(?:npx|bunx|node|python[\\d.]*)(?=\\s|$)`);
+const NODE_TESTS = /^\S*node\s(?:.*\s)?--test(?=\s|$)/;
+const PYTHON_TESTS = /\s-m\s+unittest(?=\s|$)/;
+const BEFORE = /^(?:[{!]|(?:if|elif|while|until|do|then|else|time|nohup|exec|command|env|sudo)(?=\s)|timeout(?:\s+-\S+)*\s+[\d.]+[smhd]?(?=\s)|[A-Za-z_]\w*=\S*(?=\s))\s*/;
+const QUOTED = /'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g;
+const SHELL_SCRIPT_NEXT = /(?:^|[\s;|&(/])(?:ba|z)?sh\s+(?:-\w+\s+)*-\w*c\s+$/;
 
 function readInput() {
   try {
@@ -22,11 +26,19 @@ function readInput() {
   }
 }
 
+function withoutQuotes(text) {
+  return text.replace(QUOTED, (quoted, start) => {
+    const inside = quoted.slice(1, -1);
+    if (SHELL_SCRIPT_NEXT.test(text.slice(0, start))) return `\n${withoutQuotes(inside)}\n`;
+    const substitutions = quoted.startsWith('"') ? [...inside.matchAll(/\$\(([^)]*)\)/g)].map((match) => `\n${match[1]}\n`) : [];
+    return `''${substitutions.join("")}`;
+  });
+}
+
 function commandsIn(line) {
-  return line
-    .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, " ")
-    .replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "''")
-    .split(/[;\n]|&&|\|\|?|&(?!\d|>)/)
+  return withoutQuotes(line.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, " "))
+    .replace(/\\[\s\S]/g, " ")
+    .split(/[;\n()`]|&&|\|\|?|&(?!\d|>)/)
     .map((part) => {
       let command = part.trim();
       while (BEFORE.test(command)) command = command.replace(BEFORE, "");
@@ -36,9 +48,9 @@ function commandsIn(line) {
 
 function isBuild(command) {
   if (TOOL.test(command)) return true;
-  if (PACKAGE_MANAGER.test(command)) return !ONLY_READS.test(command) && !ONLY_LOCKFILE.test(command) && /\s/.test(command);
+  if (PACKAGE_MANAGER.test(command)) return !LIGHT.test(command) && !ONLY_LOCKFILE.test(command) && (/\s/.test(command) || command === "yarn");
   if (!RUNNER.test(command)) return false;
-  return /^node\s(?:.*\s)?--test(?=\s|$)/.test(command) || /\s-m\s+unittest(?=\s|$)/.test(command) || TOOL_ANYWHERE.test(command);
+  return NODE_TESTS.test(command) || PYTHON_TESTS.test(command) || TOOL_ANYWHERE.test(command);
 }
 
 const input = readInput();
