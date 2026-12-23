@@ -52,6 +52,8 @@ const refused = [
   "bash -lc 'npm test'",
   'sh -c "cd web && npm run lint"',
   "timeout 60 bash -c 'if make; then echo ok; fi'",
+  "bash -euo pipefail -c 'npm test | tail -5'",
+  "bash --login -c 'npm test'",
   "npm \\\n  test",
   ".venv/bin/python -m pytest tests",
   "/usr/bin/python3 -m unittest",
@@ -89,6 +91,8 @@ const allowed = [
   "git commit -m \"docs: say when bash -c 'npm test' is refused\"",
   "git commit -m 'fix: (npm test) no longer hangs'",
   "echo \"$(git log -1) make\"",
+  "# Read the docs (make targets)\nsed -n 1,20p README.md",
+  "count=\"$(grep -cE 'npm test|pnpm quick' README.md)\"",
   "",
 ];
 

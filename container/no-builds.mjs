@@ -16,7 +16,7 @@ const NODE_TESTS = /^\S*node\s(?:.*\s)?--test(?=\s|$)/;
 const PYTHON_TESTS = /\s-m\s+unittest(?=\s|$)/;
 const BEFORE = /^(?:[{!]|(?:if|elif|while|until|do|then|else|time|nohup|exec|command|env|sudo)(?=\s)|timeout(?:\s+-\S+)*\s+[\d.]+[smhd]?(?=\s)|[A-Za-z_]\w*=\S*(?=\s))\s*/;
 const QUOTED = /'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g;
-const SHELL_SCRIPT_NEXT = /(?:^|[\s;|&(/])(?:ba|z)?sh\s+(?:-\w+\s+)*-\w*c\s+$/;
+const SHELL_SCRIPT_NEXT = /(?:^|[\s;|&(/])(?:ba|z)?sh\s+(?:--?[\w-]+\s+(?:pipefail\s+)?)*-\w*c\s+$/;
 
 function readInput() {
   try {
@@ -30,7 +30,7 @@ function withoutQuotes(text) {
   return text.replace(QUOTED, (quoted, start) => {
     const inside = quoted.slice(1, -1);
     if (SHELL_SCRIPT_NEXT.test(text.slice(0, start))) return `\n${withoutQuotes(inside)}\n`;
-    const substitutions = quoted.startsWith('"') ? [...inside.matchAll(/\$\(([^)]*)\)/g)].map((match) => `\n${match[1]}\n`) : [];
+    const substitutions = quoted.startsWith('"') ? [...inside.matchAll(/\$\(([^)]*)\)/g)].map((match) => `\n${withoutQuotes(match[1])}\n`) : [];
     return `''${substitutions.join("")}`;
   });
 }
@@ -38,6 +38,7 @@ function withoutQuotes(text) {
 function commandsIn(line) {
   return withoutQuotes(line.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, " "))
     .replace(/\\[\s\S]/g, " ")
+    .replace(/(^|\s)#[^\n]*/g, "$1")
     .split(/[;\n()`]|&&|\|\|?|&(?!\d|>)/)
     .map((part) => {
       let command = part.trim();
