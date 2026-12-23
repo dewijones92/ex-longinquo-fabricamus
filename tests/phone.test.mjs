@@ -150,6 +150,8 @@ test("a project cannot move Claude to a paid key or another provider", () => {
   assert.equal(settings.forceLoginMethod, "claudeai");
   for (const provider of ["BEDROCK", "VERTEX", "FOUNDRY", "MANTLE", "ANTHROPIC_AWS", "ANTHROPIC_GOOGLE_CLOUD", "GATEWAY"]) assert.equal(settings.env[`CLAUDE_CODE_USE_${provider}`], "");
   for (const route of ["BASE_URL", "CUSTOM_HEADERS", "UNIX_SOCKET"]) assert.equal(settings.env[`ANTHROPIC_${route}`], "");
+  for (const account of ["PROFILE", "CONFIG_DIR", "FEDERATION_RULE_ID", "ORGANIZATION_ID"])
+    assert.equal(settings.env[`ANTHROPIC_${account}`], "");
 });
 
 test("both hook files call the script that ships in the image", () => {

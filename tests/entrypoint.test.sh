@@ -269,6 +269,17 @@ test_keeps_the_last_usage_figure_and_the_pause_over_a_restart() {
   [ ! -e "$home/.phone-outbox" ] || fail "the phone was told again: $(cat "$home"/.phone-outbox/*.txt)"
 }
 
+test_keeps_the_pause_flag_in_the_home_volume() {
+  local flag=$home/.cache/ex-longinquo/paused
+  mkdir -p "$(dirname "$flag")"
+  echo limit >"$flag"
+  freezer_mode paused
+  start env -u FREEZER_PAUSED_FLAG
+  wait_until_started
+  [ "$(cat "$flag")" = limit ] || fail "it forgot that Claude was paused"
+  [ ! -e "$home/.phone-outbox" ] || fail "the phone was told again: $(cat "$home"/.phone-outbox/*.txt)"
+}
+
 test_keeps_the_pause_when_the_freezer_cannot_decide() {
   mkdir -p "$sandbox/state"
   echo limit >"$sandbox/state/paused"
