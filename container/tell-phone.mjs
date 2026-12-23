@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const HOME = process.env.HOME ?? "/home/dewi";
@@ -29,14 +29,19 @@ function noteStart(id, asked) {
   writeFileSync(startedFile(id), JSON.stringify({ at: Date.now(), asked: shortened(asked) }));
 }
 
-function takeStart(id) {
+function readStart(id) {
   try {
     const start = JSON.parse(readFileSync(startedFile(id), "utf8"));
-    rmSync(startedFile(id));
-    return start;
+    return Number.isFinite(start?.at) ? start : null;
   } catch {
     return null;
   }
+}
+
+function takeStart(id) {
+  const start = readStart(id);
+  rmSync(startedFile(id), { force: true });
+  return start;
 }
 
 function send(text) {
@@ -65,7 +70,7 @@ function claude(input) {
   if (input.hook_event_name === "UserPromptSubmit") {
     const fromBackground = /^\s*<task-notification>[\s\S]*<\/task-notification>\s*$/.test(input.prompt ?? "");
     if (!fromBackground) noteStart(id, input.prompt);
-    else if (!existsSync(startedFile(id))) noteStart(id, "");
+    else if (!readStart(id)) noteStart(id, "");
   }
   else if (input.hook_event_name === "Stop" && !input.background_tasks?.length) finished("Claude", id, input.cwd);
   else if (input.hook_event_name === "StopFailure") finished("Claude", id, input.cwd, { failed: true });

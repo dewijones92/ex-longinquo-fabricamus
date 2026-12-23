@@ -65,6 +65,22 @@ test("something unreadable does not block the messages after it", () => {
   assert.match(readdirSync(outbox).join(), /^[\w-]+\.unreadable$/);
 });
 
+test("a named pipe does not hold up the messages after it", () => {
+  assert.equal(spawnSync("mkfifo", [join(outbox, "0.txt")]).status, 0);
+  tell({ ...claude, hook_event_name: "StopFailure" });
+  assert.equal(drain().length, 1);
+});
+
+test("a damaged start time is replaced", () => {
+  const started = join(outbox, "started", "s1");
+  mkdirSync(join(outbox, "started"));
+  for (const damaged of ["", "null", "{}"]) {
+    writeFileSync(started, damaged);
+    tell({ ...claude, hook_event_name: "UserPromptSubmit", prompt: "<task-notification>x</task-notification>" });
+    assert.ok(JSON.parse(readFileSync(started, "utf8")).at > 0);
+  }
+});
+
 test("a file with an unusual name or no real text cannot be sent for ever", () => {
   writeFileSync(join(outbox, "a,b.txt"), "Again and again");
   writeFileSync(join(outbox, "c\td.txt"), "Again and again");
