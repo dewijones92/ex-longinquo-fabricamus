@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const VIDEO = 'Haf69Fjzq4I';
-const SOUND = Buffer.concat([Buffer.from('1a45dfa3', 'hex'), Buffer.from([0, 255, 10, 13, 128])]);
+const SOUND = Buffer.concat([Buffer.from('1a45dfa3', 'hex'), Buffer.from('webm'), Buffer.from([0, 255, 10, 13, 128])]);
 
 async function sandbox(t, { jobs = [], ends = 'done', refuses = false, sound = SOUND } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'totum-audio-'));
@@ -49,6 +49,7 @@ async function sandbox(t, { jobs = [], ends = 'done', refuses = false, sound = S
   writeFileSync(join(home, 'route'), 'eth0\t00000000\t010012AC\n');
   script('ssh', '#!/usr/bin/env bash\n[ -z "${LOCKED:-}" ] || { echo "type: unlock-pi" >&2; exit 77; }\nexec bash -c "${!#}"\n');
   script('docker', '#!/usr/bin/env bash\n[ "$1 $2 $3" = "exec -i totum-fetch" ] || exit 9\nshift 3\nexec "$@"\n');
+  script('ffmpeg', '#!/usr/bin/env bash\nprintf "\\x1a\\x45\\xdf\\xa3 %s" "$*"\n');
   const env = {
     PATH: `${home}:${process.env.PATH}`,
     HOME: home,
@@ -77,8 +78,24 @@ test('it brings the sound here unchanged and removes the copy on the Pi', async 
   assert.deepEqual(box.jobs(), []);
 });
 
+test("the sound is taken out of the owner's video, which stays", async (t) => {
+  const box = await sandbox(t, { jobs: [{ item: { itemId: VIDEO }, state: 'done', audioOnly: false }] });
+  const { status, stdout, stderr } = await box.run([VIDEO]);
+  assert.equal(status, 0, stderr);
+  assert.equal(stdout, `${join(box.out, `${VIDEO}.mka`)}\n`);
+  assert.match(readFileSync(stdout.trim(), 'latin1'), new RegExp(`files\\?id=${VIDEO} -map 0:a:0 -c copy`));
+  assert.deepEqual(box.calls, ['GET /jobs']);
+});
+
+test('a folder is not a file to write to', async (t) => {
+  const box = await sandbox(t);
+  mkdirSync(join(box.out, 'here'));
+  assert.equal((await box.run([VIDEO, 'here'])).status, 2);
+  assert.deepEqual([readdirSync(join(box.out, 'here')), box.calls], [[], []]);
+});
+
 test('a download the owner already had is copied and stays', async (t) => {
-  const box = await sandbox(t, { jobs: [{ item: { itemId: VIDEO }, state: 'done' }] });
+  const box = await sandbox(t, { jobs: [{ item: { itemId: VIDEO }, state: 'done', audioOnly: true }] });
   const { status, stderr } = await box.run([VIDEO, 'mine.webm']);
   assert.equal(status, 0, stderr);
   assert.deepEqual(box.files(), ['mine.webm']);
@@ -124,7 +141,7 @@ test('while the Pi is locked it says what to ask for and leaves no file', async 
 });
 
 test('it reads every kind of link to one video, and nothing else', async (t) => {
-  const box = await sandbox(t, { jobs: [{ item: { itemId: VIDEO }, state: 'done' }] });
+  const box = await sandbox(t, { jobs: [{ item: { itemId: VIDEO }, state: 'done', audioOnly: true }] });
   for (const link of [
     `https://youtu.be/${VIDEO}?si=abc`,
     `https://m.youtube.com/watch?app=desktop&v=${VIDEO}&t=3s`,

@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -60,13 +61,22 @@ def send(video):
     sys.stdout.buffer.flush()
 
 
+def send_sound_of(video):
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-i", f"{TOTUM}/files?id={video}", "-map", "0:a:0", "-c", "copy", "-f", "matroska", "pipe:1"]
+    if subprocess.run(command, stdout=sys.stdout.buffer).returncode != 0:
+        raise RuntimeError("the sound could not be taken out of the video that Totum has")
+
+
 def main(video):
     there = job_for(video)
     if there and there["state"] != "done":
         raise RuntimeError(f"the owner has a download of this video that is {there['state']}, so it was left alone")
     if there:
         say("📦 Totum has it already, so it stays there")
-        send(video)
+        if there["audioOnly"]:
+            send(video)
+        else:
+            send_sound_of(video)
         return
     start(video)
     try:

@@ -16,6 +16,11 @@ else
   exit 2
 fi
 
+if [ "$#" -eq 2 ] && [ -d "$2" ]; then
+  echo "❌ That is a folder, not a file: $2" >&2
+  exit 2
+fi
+
 folder=$(dirname "${2:-$PWD/x}")
 part=$(mktemp "$folder/.totum-audio.XXXXXX")
 trap 'rm -f "$part"' EXIT
@@ -30,11 +35,11 @@ fi
 if [ "$#" -eq 2 ]; then
   target=$2
 elif [ "$(head -c 4 "$part" | od -An -tx1 | tr -d ' \n')" = 1a45dfa3 ]; then
-  target=$PWD/$id.webm
+  if head -c 64 "$part" | grep -aq webm; then target=$PWD/$id.webm; else target=$PWD/$id.mka; fi
 else
   target=$PWD/$id.m4a
 fi
 chmod 644 "$part"
-mv "$part" "$target"
+mv -T "$part" "$target"
 echo "✅ $(stat -c %s "$target") bytes" >&2
 printf '%s\n' "$target"
