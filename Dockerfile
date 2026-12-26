@@ -26,7 +26,7 @@ RUN case "$TARGETARCH" in \
 
 FROM download AS claude
 ARG TARGETARCH
-ARG CLAUDE_CODE_VERSION=2.1.355
+ARG CLAUDE_CODE_VERSION=2.1.357
 RUN case "$TARGETARCH" in \
     amd64) arch=x64 ;; \
     arm64) arch=arm64 ;; \
