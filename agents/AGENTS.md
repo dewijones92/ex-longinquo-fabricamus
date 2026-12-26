@@ -34,6 +34,10 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub d
   - The Pi's setup lives in `~/code/dot-files` there. Make a lasting change in it too, and commit only the files you changed,
     because others commit there as well.
   - Restarting or replacing this container ends your own chat, so say so first and make it the last step.
+- **Sound from YouTube comes through Totum.** Run `totum-audio <link> [file]`. YouTube refuses `yt-dlp` and other downloaders from this
+  house ("Sign in to confirm you're not a bot"), and trying again makes that worse. Totum on the Pi is signed in, so it is not
+  refused. The Pi has to be unlocked: when the command says it is locked, ask the owner to type `unlock-pi`, as above. Their
+  unlocking it for this is their yes to the short download on the Pi, which the command removes again.
 - **Never commit secrets**: no tokens, keys, passwords or `.env` files.
 - **Swarms and subagents are welcome**, up to about 8 at once. They read, think and edit. None of them builds, tests or
   lints here.
