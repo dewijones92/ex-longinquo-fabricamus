@@ -20,6 +20,11 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub d
 - **Prefer fewer, bigger pull requests.** Each one costs a build, a review and a deploy. Put related work into one, with a
   commit for each step, and add small fixes to one that is open already. Start a separate one only for unrelated work, or
   for something urgent.
+- **A new repository gets the shared checks, and you ask first.** The owner's preference is the setup that Totum and the others
+  have: AI review, PR quality, Renovate, the evidence switch, and a ruleset on the default branch that requires those checks.
+  The steps are under "Using it in a repository" in the README of `dewijones92/semel-scriptum-ubique-valet`. Ask in one short
+  question each time, before you set it up or change a ruleset, and recommend yes. A yes for one repository does not count
+  for the next.
 - **Try it here, then put it in code.** Only your home folder survives a deploy. Anything else you install or change in
   this container is gone after the next one. When something works, make it permanent with a pull request to the
   repository that owns it: this container is `dewijones92/ex-longinquo-fabricamus`.
