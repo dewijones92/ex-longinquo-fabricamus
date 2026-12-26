@@ -172,8 +172,8 @@ a Node test, such as `(test "a code works once")`, or a startup test, such as `(
 
 | Command | What it proves |
 |---|---|
-| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, the door to the Pi opens only with a code, for an hour, and the filter for the browser is Docker's own plus three calls |
+| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the door to the Pi opens only with a code, for an hour |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
-| `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network). T3's own browser opens a page inside Chrome's sandbox, and a sign-in is still there in a new container (with network) |
+| `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network). T3's own browser opens a page inside Chrome's sandbox, and a sign-in is still there in a new container (with network). The filter for that is held to Docker's own plus three calls by `tests/chrome-seccomp.test.mjs` |
 
 CI also runs shellcheck, hadolint and actionlint.

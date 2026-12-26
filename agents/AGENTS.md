@@ -39,12 +39,13 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub d
   - The Pi's setup lives in `~/code/dot-files` there. Make a lasting change in it too, and commit only the files you changed,
     because others commit there as well.
   - Restarting or replacing this container ends your own chat, so say so first and make it the last step.
-- **The shared browser works** (`preview_open` and the other `preview_*` tools). For a sign-in, open the page and let the owner type the
-  password and the code there themselves. Never ask for them in a chat. For a page that needs no sign-in, open the tab with `profileId: "incognito"`, so that it cannot use the
-  owner's. Close your tabs when you are done, because memory is short.
 - **Never commit secrets**: no tokens, keys, passwords or `.env` files.
 - **Swarms and subagents are welcome**, up to about 8 at once. They read, think and edit. None of them builds, tests or
   lints here.
+- **There is a browser that you share with the owner** (`preview_open` and the other `preview_*` tools). For a sign-in, open the page and
+  let the owner type the password and the code there themselves. Never ask for them in a chat. For a page that needs no sign-in, open the
+  tab with `profileId: "incognito"`, so that it cannot use the owner's. Close your tabs when you are done, because memory is short. If it
+  says that the host blocks the sandbox, the Pi is not ready for it yet: tell the owner, and never switch the sandbox off.
 - **No work for an employer on this machine**, and none of an employer's code. If a task needs either, stop and say so.
 - **Explain like I'm 13 first.** Start every reply to the owner with a short, plain-English paragraph explaining the
   answer as if to a 13-year-old, then give the rest of your message below it.
