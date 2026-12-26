@@ -189,13 +189,15 @@ renderer=$(in_browser_container pgrep --full -- '--type=renderer' | head -n 1) |
 if in_browser_container pgrep --full --list-full -- 'chrome-headless-shell.*--no-sandbox'; then
   browser_fail "the browser runs without its sandbox"
 fi
-sandboxed=$(in_browser_container awk '/^NSpid:/ { ids = NF - 1 } /^Seccomp_filters:/ { filters = $2 } END { print ids, filters }' "/proc/$renderer/status")
+sandboxed=$(in_browser_container cat "/proc/$renderer/status" \
+  | awk '/^NSpid:/ { ids = NF - 1 } /^Seccomp_filters:/ { filters = $2 } END { print ids, filters }')
 read -r pid_namespaces filters <<<"$sandboxed"
 [ "$pid_namespaces" -ge 2 ] || browser_fail "the page shares the container's processes"
 [ "$filters" -ge 2 ] || browser_fail "the page has only the container's filter"
 echo "ok   the page is inside Chrome's own sandbox"
 
-t3_score=$(in_browser_container sh -c 'cat /proc/$(pgrep --exact t3 | head -n 1)/oom_score_adj')
+t3_pid=$(in_browser_container pgrep --exact t3 | head -n 1)
+t3_score=$(in_browser_container cat "/proc/$t3_pid/oom_score_adj")
 page_score=$(in_browser_container cat "/proc/$renderer/oom_score_adj")
 [ "$page_score" -gt "$t3_score" ] || browser_fail "short of memory, T3 ($t3_score) would go before the page ($page_score)"
 echo "ok   when memory runs out, the page ($page_score) goes before T3 ($t3_score)"
