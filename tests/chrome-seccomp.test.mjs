@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+const NEWTIME = 0x00000080;
 const NEWNS = 0x00020000;
 const NEWCGROUP = 0x02000000;
 const NEWUTS = 0x04000000;
@@ -16,11 +17,16 @@ const profile = JSON.parse(readFileSync(new URL("../host/chrome-seccomp.json", i
 const isOurs = (rule) => rule.comment?.startsWith("Chrome sandbox: ") ?? false;
 const ours = profile.syscalls.filter(isOurs);
 
+const holds = {
+  SCMP_CMP_EQ: (flags, arg) => flags === arg.value,
+  SCMP_CMP_MASKED_EQ: (flags, arg) => (flags & arg.value) === arg.valueTwo,
+};
+
 function allows(name, flags) {
   return ours.some(
     (rule) =>
       rule.names.includes(name) &&
-      (rule.args ?? []).every((arg) => arg.op === "SCMP_CMP_MASKED_EQ" && (flags & arg.value) === arg.valueTwo),
+      (rule.args ?? []).every((arg) => holds[arg.op](flags, arg)),
   );
 }
 
@@ -36,10 +42,12 @@ test("the filter adds only the calls that Chrome's sandbox makes", () => {
   assert.ok(allows("unshare", NEWUSER));
 });
 
-test("the filter still refuses new mount, cgroup, UTS and IPC namespaces", () => {
+test("the filter still refuses new mount, cgroup, UTS, IPC and time namespaces", () => {
   for (const flag of [NEWNS, NEWCGROUP, NEWUTS, NEWIPC]) {
     assert.ok(!allows("clone", NEWUSER | flag));
     assert.ok(!allows("unshare", NEWUSER | flag));
   }
-  assert.ok(!allows("unshare", NEWUSER | NEWNET));
+  for (const flag of [NEWPID, NEWNET, NEWTIME]) {
+    assert.ok(!allows("unshare", NEWUSER | flag));
+  }
 });

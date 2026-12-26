@@ -1246,9 +1246,8 @@
 			"args": [
 				{
 					"index": 0,
-					"value": 2114060288,
-					"valueTwo": 268435456,
-					"op": "SCMP_CMP_MASKED_EQ"
+					"value": 268435456,
+					"op": "SCMP_CMP_EQ"
 				}
 			]
 		},
