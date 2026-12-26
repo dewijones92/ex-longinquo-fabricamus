@@ -132,6 +132,10 @@ Every change is a pull request, and merges only when every check is green. `revi
 separate agent, and the [shared rules](https://github.com/dewijones92/semel-scriptum-ubique-valet) decide what must be dealt
 with. The container has that command. It fetches the shared rules each time, so a new rule needs no new image.
 
+A pull request also claims what is true now, under `📸 Evidence` in its description, and
+[CI proves it](https://github.com/dewijones92/semel-scriptum-ubique-valet#evidence-that-it-works-). Here a claim names a test: either
+a Node test, such as `(test "a code works once")`, or a startup test, such as `(test "test_refuses_without_the_freezer")`.
+
 ## Getting back in when it breaks
 
 - **Why did it stop?** `docker logs --tail 100 ex-longinquo-fabricamus`. Look for `REFUSING TO START T3`. Keep these logs
