@@ -215,9 +215,17 @@ in_browser_container sh -c "$wipe" || browser_fail "the README's command to wipe
 open_page none
 echo "ok   the README's command wipes the sign-ins, and the browser starts again"
 
-in_browser_container tar -C /home/dewi/.t3 -c tools | docker exec --interactive "$name" tar -C /tmp -x
-refused=$(inside sh -c 'timeout 30 /tmp/tools/chrome-headless-shell/*/*/chrome-headless-shell --dump-dom about:blank' 2>&1) \
-  && fail "the browser started under Docker's own filter"
-[[ "$refused" == *"No usable sandbox"* ]] || fail "unexpected refusal by the browser: $refused"
-[ "$(docker inspect --format '{{.State.Health.Status}}' "$name")" = healthy ] || fail "T3 is not healthy without a browser"
-echo "ok   under Docker's own filter the browser refuses to start, and T3 stays healthy"
+in_browser_container tar -C /home/dewi/.t3 -c tools | docker exec --interactive "$name" tar -C /home/dewi/.t3 -x
+docker exec --env T3CODE_THREAD_ID=image-test "$name" t3 browser open http://127.0.0.1:3773/ \
+  || fail "T3 did not take the page"
+blocked=
+for _ in {1..30}; do
+  blocked=$(docker logs "$name" 2>&1 | grep -F "This host blocks the sandbox T3's browser runs in (") && break
+  sleep 1
+done
+[ -n "$blocked" ] || fail "T3 did not say that Docker's own filter blocks its browser"
+if inside pgrep --full -- '--type=renderer'; then
+  fail "the browser opened a page under Docker's own filter"
+fi
+inside /opt/ex-longinquo/bin/healthcheck.sh || fail "T3 is not healthy after its browser failed to start"
+echo "ok   under Docker's own filter T3 cannot start its browser, says so, and stays healthy"
