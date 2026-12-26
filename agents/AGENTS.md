@@ -20,6 +20,11 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub d
 - **Prefer fewer, bigger pull requests.** Each one costs a build, a review and a deploy. Put related work into one, with a
   commit for each step, and add small fixes to one that is open already. Start a separate one only for unrelated work, or
   for something urgent.
+- **A new repository gets the shared checks, and you ask first.** The owner's preference is the setup that Totum and the others
+  have: AI review, PR quality, Renovate, the evidence switch, and a ruleset on the default branch that requires those checks.
+  The steps are under "Using it in a repository" in the README of `dewijones92/semel-scriptum-ubique-valet`. Ask in one short
+  question each time, before you set it up or change a ruleset, and recommend yes. A yes for one repository does not count
+  for the next.
 - **Try it here, then put it in code.** Only your home folder survives a deploy. Anything else you install or change in
   this container is gone after the next one. When something works, make it permanent with a pull request to the
   repository that owns it: this container is `dewijones92/ex-longinquo-fabricamus`.
@@ -37,6 +42,10 @@ This is a slow Raspberry Pi with little memory. You edit and push here. GitHub d
 - **Never commit secrets**: no tokens, keys, passwords or `.env` files.
 - **Swarms and subagents are welcome**, up to about 8 at once. They read, think and edit. None of them builds, tests or
   lints here.
+- **There is a browser that you share with the owner** (`preview_open` and the other `preview_*` tools). For a sign-in, open the page and
+  let the owner type the password and the code there themselves. Never ask for them in a chat. For a page that needs no sign-in, open the
+  tab with `profileId: "incognito"`, so that it cannot use the owner's. Close your tabs when you are done, because memory is short. If it
+  says that the host blocks the sandbox, the Pi is not ready for it yet: tell the owner, and never switch the sandbox off.
 - **No work for an employer on this machine**, and none of an employer's code. If a task needs either, stop and say so.
 - **Explain like I'm 13 first.** Start every reply to the owner with a short, plain-English paragraph explaining the
   answer as if to a 13-year-old, then give the rest of your message below it.

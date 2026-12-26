@@ -77,10 +77,28 @@ RUN apt-get update \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
     file \
+    fontconfig \
+    fonts-liberation \
+    fonts-noto-cjk \
+    fonts-noto-color-emoji \
     gh \
     git \
     jq \
     less \
+    libasound2 \
+    libatk-bridge2.0-0 \
+    libatk1.0-0 \
+    libatspi2.0-0 \
+    libdbus-1-3 \
+    libgbm1 \
+    libglib2.0-0 \
+    libnss3 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxext6 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxrandr2 \
     openssh-client \
     poppler-utils \
     procps \

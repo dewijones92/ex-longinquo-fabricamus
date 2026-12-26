@@ -77,6 +77,23 @@ To set it up, on the Pi:
 
 To take the access away, delete that line. What this does not protect against: [ADR 2](docs/adr/0002-a-door-to-the-pi.md).
 
+## The shared browser 🌐
+
+T3's built-in browser runs in the container and shows its page in T3. The owner can sign in to a website there, and an agent can then
+click for them. The image holds the libraries and the fonts, Chinese and emoji included. T3 downloads the browser itself the first time,
+to `~/.t3/tools`. It needs one file on the Pi, `host/chrome-seccomp.json`, and a kernel with its security fixes, for the reasons in
+[ADR 3](docs/adr/0003-the-shared-browser-keeps-its-sandbox.md). Without them only the browser fails. T3 runs on.
+
+**Every agent in the container can use what you sign in to there.** They run as the same user as the browser, so any of them can open
+the same pages, and can read the saved sign-ins in `~/.t3/userdata/server-browser/profiles`. Sign in only to what you would trust all of
+them with, and not to your bank or your main mailbox. The sign-ins stay on the volume, through deploys and into its backups.
+
+- **To sign out:** use the website's own sign-out. That also ends a session that somebody copied.
+- **To leave nothing behind:** open the page in T3's Incognito profile. Any other tab, an agent's too, carries the saved sign-ins.
+- **To wipe every sign-in:** close the browser's tabs, then run
+  `docker exec ex-longinquo-fabricamus sh -c 'pkill -x chrome-headless; sleep 3; rm -rf ~/.t3/userdata/server-browser/profiles'`.
+  This wipes the Pi's copy only, so sign out on the website first.
+
 ## What the Pi must provide
 
 The compose module and the deploy script live in the Pi's dot-files, and are
@@ -89,6 +106,8 @@ The compose module and the deploy script live in the Pi's dot-files, and are
 | Its own cgroup namespace (the Docker default) | Without it the freezer pauses nothing, so T3 refuses to start |
 | IPv6 sockets left enabled | T3's source says Antigravity needs them |
 | A proxy in front that passes on only T3's own cookie (`t3_session…`) | Agents run as the same user as T3, so they could read any other cookie it is sent |
+| `host/chrome-seccomp.json` as the container's seccomp profile, on a kernel of at least 6.1.76 and better the newest | Chrome's sandbox, see [the shared browser](#the-shared-browser-). Put the kernel first |
+| A memory limit of 3 GB | T3 and eight agents take about 1.7 GB, and the browser 0.2 to 0.4 GB while it is used |
 | `host/pi-door.py` and the public half of the container's key, if agents may work on the Pi | `on-pi`, see above |
 | A forced-command SSH key that accepts `deploy sha256:<digest> <commit>` | The deploy job. Registry user and token arrive on stdin |
 
@@ -132,6 +151,10 @@ Every change is a pull request, and merges only when every check is green. `revi
 separate agent, and the [shared rules](https://github.com/dewijones92/semel-scriptum-ubique-valet) decide what must be dealt
 with. The container has that command. It fetches the shared rules each time, so a new rule needs no new image.
 
+A pull request also claims what is true now, under `📸 Evidence` in its description, and
+[CI proves it](https://github.com/dewijones92/semel-scriptum-ubique-valet#evidence-that-it-works-). Here a claim names a test: either
+a Node test, such as `(test "a code works once")`, or a startup test, such as `(test "test_refuses_without_the_freezer")`.
+
 ## Getting back in when it breaks
 
 - **Why did it stop?** `docker logs --tail 100 ex-longinquo-fabricamus`. Look for `REFUSING TO START T3`. Keep these logs
@@ -151,6 +174,6 @@ with. The container has that command. It fetches the shared rules each time, so 
 |---|---|
 | `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the door to the Pi opens only with a code, for an hour |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
-| `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network) |
+| `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network). T3's own browser opens a page inside Chrome's sandbox, and a sign-in is still there in a new container (with network). The filter for that is held to Docker's own plus three calls by `tests/chrome-seccomp.test.mjs` |
 
 CI also runs shellcheck, hadolint and actionlint.

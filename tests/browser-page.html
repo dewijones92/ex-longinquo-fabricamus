@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A page for the shared browser</title>
+<script>
+  const ink = (text) => {
+    const canvas = document.createElement("canvas");
+    const pen = canvas.getContext("2d");
+    pen.font = "40px sans-serif";
+    pen.fillText(text, 10, 60);
+    return canvas.toDataURL();
+  };
+  const missing = ink("\u0378");
+  const draws = (text) => (ink(text) === missing ? "missing" : "drawn");
+  const cookie = document.cookie || "none";
+  document.cookie = "signed=in; max-age=86400";
+  const seen = new URLSearchParams({ latin: draws("a"), chinese: draws("譜"), emoji: draws("🎹"), cookie });
+  fetch(`/seen?${seen}`);
+</script>
