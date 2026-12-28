@@ -67,6 +67,10 @@ the codes, and nothing in the container decides whether the door is open. A code
 for 15 minutes, then 30, and so on up to a day. The owner's phone hears about every opening. Each command is in the Pi's journal:
 `journalctl -t pi-door`.
 
+`totum-audio <YouTube link> [file]` goes through the same door. It asks the owner's [Totum](https://github.com/dewijones92/totum) on the
+Pi for the sound of one video, copies it here and removes it there again. A download the owner already had stays. Totum is signed in to
+YouTube, which refuses downloaders that are not.
+
 To set it up, on the Pi:
 
 1. Copy `host/pi-door.py` to `/usr/local/bin/pi-door`, owned by root. After a change to it here, copy it again: no deploy does that.
@@ -149,7 +153,7 @@ with. The container has that command. It fetches the shared rules each time, so 
 
 | Command | What it proves |
 |---|---|
-| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the door to the Pi opens only with a code, for an hour |
+| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, the door to the Pi opens only with a code, for an hour, and `totum-audio` brings a sound here and tidies up after itself |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
 | `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network) |
 

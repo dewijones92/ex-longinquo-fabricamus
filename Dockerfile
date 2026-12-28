@@ -98,7 +98,8 @@ RUN usermod --login dewi --home /home/dewi --move-home node \
   && ln -s /opt/t3/t3 /usr/local/bin/t3 \
   && ln -s /opt/ex-longinquo/bin/review-pr.sh /usr/local/bin/review-pr \
   && ln -s /opt/ex-longinquo/bin/on-pi.sh /usr/local/bin/on-pi \
-  && ln -s /opt/ex-longinquo/bin/unlock-pi.sh /usr/local/bin/unlock-pi
+  && ln -s /opt/ex-longinquo/bin/unlock-pi.sh /usr/local/bin/unlock-pi \
+  && ln -s /opt/ex-longinquo/bin/totum-audio.sh /usr/local/bin/totum-audio
 COPY --link --from=t3 /out/t3 /opt/t3
 COPY --link --from=claude /out/claude /usr/local/bin/claude
 COPY --link --from=agy /out/agy /usr/local/bin/agy
