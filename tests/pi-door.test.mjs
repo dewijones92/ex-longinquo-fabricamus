@@ -89,8 +89,8 @@ test('a code opens the Pi, tells the owner, runs commands, and it can be locked 
   assert.equal(run(box, 'on-pi.sh', 'touch opened').status, 77);
   const { status, shown } = await unlock(box, freshCode(box));
   assert.equal(status, 0, shown);
-  assert.match(shown, /open for 60 minutes/);
-  assert.equal(await told(box, /open to the agents in T3 for 60 minutes/), true);
+  assert.match(shown, /open for 24 hours/);
+  assert.equal(await told(box, /open to the agents in T3 for 24 hours/), true);
 
   const done = run(box, 'on-pi.sh', 'echo "a  b" | tr a-z A-Z; exit 3');
   assert.deepEqual([done.stdout, done.status], ['A  B\n', 3]);
@@ -116,6 +116,17 @@ test('it locks itself when the time is up, and after a restart of the Pi', async
   const state = JSON.parse(readFileSync(file, 'utf8'));
   writeFileSync(file, JSON.stringify({ ...state, open: { ...state.open, boot: 'another boot' } }));
   assert.equal(run(other, 'on-pi.sh', 'true').status, 77);
+});
+
+test('a code opens it for a day, and a shorter time is said in minutes', async () => {
+  const box = sandbox();
+  await unlock(box, freshCode(box));
+  const until = JSON.parse(readFileSync(join(box.home, 'door/state.json'), 'utf8')).open.until;
+  const left = until - Number(readFileSync('/proc/uptime', 'utf8').split(' ')[0]);
+  assert.ok(left > 86_300 && left <= 86_401, `${left} s left`);
+
+  const short = sandbox({ PI_DOOR_OPEN_SECONDS: '3600' });
+  assert.match((await unlock(short, freshCode(short))).shown, /open for 60 minutes/);
 });
 
 test('a code works once', async () => {
@@ -152,7 +163,7 @@ test('when the phone cannot be told, it says so and still says that the Pi is op
   const { status, shown } = await unlock(box, freshCode(box));
   assert.equal(status, 0, shown);
   assert.match(shown, /could not be told/);
-  assert.match(shown, /open for 60 minutes/);
+  assert.match(shown, /open for 24 hours/);
 });
 
 test('the log has the whole of a long command', () => {

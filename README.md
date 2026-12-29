@@ -59,7 +59,7 @@ it. Updating only a lockfile is allowed. It stops habits, not an agent that hide
 The container cannot touch the Pi around it, except through a door that opens with a code from the owner's authenticator app.
 
 - `on-pi '<command>'` runs a command on the Pi. While the door is shut it does nothing and tells the agent what to ask for.
-- `unlock-pi`, typed by the owner in T3's terminal, asks for the 6 digits and opens the door for an hour, for every agent in the
+- `unlock-pi`, typed by the owner in T3's terminal, asks for the 6 digits and opens the door for 24 hours, for every agent in the
   container. `unlock-pi --lock` shuts it sooner, and so does a restart of the Pi.
 
 The door is `host/pi-door.py`, on the Pi. The container's key can start only that script, so the container never sees the secret behind
@@ -149,7 +149,7 @@ with. The container has that command. It fetches the shared rules each time, so 
 
 | Command | What it proves |
 |---|---|
-| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the door to the Pi opens only with a code, for an hour |
+| `node --test tests/*.test.mjs` | Renovate can read every pin, the phone alerts say the right thing, builds are refused while editing, reading and Git are not, and the door to the Pi opens only with a code, for 24 hours |
 | `tests/entrypoint.test.sh` | Each refusal, the removal of paid keys, the links, a stalled freezer and the shutdown, against a stub freezer and a stub T3 |
 | `tests/image.test.sh IMAGE` | The built image starts the real T3, and the real freezer pauses the real Claude at 98%, and a new one too, and lets it carry on (made-up usage, no network). `review-pr` can fetch the shared rules (with network) |
 
