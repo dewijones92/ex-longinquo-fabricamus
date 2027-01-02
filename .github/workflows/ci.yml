@@ -38,9 +38,19 @@ jobs:
         with:
           args: -color
       - name: Pin and phone alert tests
-        run: node --test tests/*.test.mjs
+        run: |
+          mkdir -p reports
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=junit --test-reporter-destination=reports/node.xml tests/*.test.mjs
       - name: Startup tests
         run: tests/entrypoint.test.sh
+        env:
+          JUNIT_REPORT: reports/startup.xml
+      - name: Keep the tests as evidence for the pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: dewijones92/semel-scriptum-ubique-valet/evidence@main
+        with:
+          reports: reports
       - name: Find the pinned freezer
         id: freezer
         run: echo "sha=$(sed -n 's/^ARG CLAUDE_TOOLS_SHA=//p' Dockerfile)" >> "$GITHUB_OUTPUT"

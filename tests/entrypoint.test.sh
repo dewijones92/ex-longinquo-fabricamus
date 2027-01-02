@@ -496,15 +496,20 @@ if [ "$#" -eq 1 ]; then
   exit 0
 fi
 
+report=${JUNIT_REPORT:-/dev/null}
+echo '<testsuite name="startup">' >"$report"
 mapfile -t names < <(compgen -A function | grep '^test_')
 failed=0
 for name in "${names[@]}"; do
   if bash "${BASH_SOURCE[0]}" "$name"; then
     echo "ok   $name"
+    echo "<testcase classname=\"startup\" name=\"$name\"/>" >>"$report"
   else
     echo "FAIL $name"
+    echo "<testcase classname=\"startup\" name=\"$name\"><failure/></testcase>" >>"$report"
     failed=$((failed + 1))
   fi
 done
+echo '</testsuite>' >>"$report"
 echo "${#names[@]} tests, $failed failed"
 [ "${#names[@]}" -gt 0 ] && [ "$failed" -eq 0 ]
