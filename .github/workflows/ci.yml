@@ -29,7 +29,7 @@ jobs:
       - name: shellcheck
         run: shellcheck container/*.sh tests/*.sh tests/stubs/t3
       - name: hadolint
-        uses: docker://hadolint/hadolint:v2.17.0-debian
+        uses: docker://hadolint/hadolint:v2.19.0-debian
         with:
           entrypoint: /bin/hadolint
           args: Dockerfile
