@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 FOLDER = Path(os.environ.get("PI_DOOR_FOLDER", Path.home() / ".local/state/pi-door"))
-OPEN_SECONDS = int(os.environ.get("PI_DOOR_OPEN_SECONDS", "3600"))
+OPEN_SECONDS = int(os.environ.get("PI_DOOR_OPEN_SECONDS", "86400"))
 NOTIFY = os.environ.get("PI_DOOR_NOTIFY")
 STEP_SECONDS = 30
 FREE_TRIES = 5
@@ -94,6 +94,10 @@ def minutes(seconds):
     return max(1, round(seconds / 60))
 
 
+def how_long(seconds):
+    return f"{round(seconds / 3600)} hours" if seconds >= 2 * 3600 else f"{minutes(seconds)} minutes"
+
+
 def unlock():
     try:
         secret = (FOLDER / "secret").read_text().strip()
@@ -127,8 +131,8 @@ def unlock():
             tell_owner(alert)
         stop(answer)
     log(f"opened for {OPEN_SECONDS}s")
-    tell_owner(f"🔓 Raspberry Pi: open to the agents in T3 for {minutes(OPEN_SECONDS)} minutes. Not you? Restart the Pi, which locks it")
-    print(f"🔓 The Pi is open for {minutes(OPEN_SECONDS)} minutes. To lock it sooner: unlock-pi --lock")
+    tell_owner(f"🔓 Raspberry Pi: open to the agents in T3 for {how_long(OPEN_SECONDS)}. Not you? Restart the Pi, which locks it")
+    print(f"🔓 The Pi is open for {how_long(OPEN_SECONDS)}. To lock it sooner: unlock-pi --lock")
 
 
 def lock():
