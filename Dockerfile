@@ -9,7 +9,7 @@ WORKDIR /work
 
 FROM download AS t3
 ARG TARGETARCH
-ARG T3CODE_VERSION=0.1.17
+ARG T3CODE_VERSION=0.1.18
 RUN case "$TARGETARCH" in \
     amd64) arch=x64 ;; \
     arm64) arch=arm64 ;; \
